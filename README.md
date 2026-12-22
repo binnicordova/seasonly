@@ -30,6 +30,7 @@ npx uri-scheme open "exp://127.0.0.1:8081/--/invite?ref=ABCD1234&s=true-winter" 
 In a standalone build the link is `seasonly://invite?ref=ABCD1234&s=true-winter`. The app keeps handling both deep-link forms.
 
 **What friends receive:** the share and invite text contain `https://seasonly.app/i/{code}?s={season}` (AIN-10 growth spec). `seasonly.app` is a **placeholder domain** (`INVITE_WEB_BASE` in `src/lib/referral.ts`). That URL does nothing until the founder:
+
 1. registers the domain and hosts a landing page at `/i/{code}`, which links to the App Store / Play Store and redirects to `seasonly://invite?ref={code}&s={season}` when the app is installed, and
 2. later, for direct opening, adds iOS Associated Domains / Android App Links (needs a dev build) plus deferred deep linking if install attribution is wanted.
 
@@ -72,11 +73,11 @@ __tests__/core-loop.test.tsx
 
 Each answer adds weights on three axes: **temp** (warm +/cool −), **value** (light +/deep −) and **chroma** (bright +/soft −). Each axis is normalised to [−1, 1] by its maximum reachable magnitude. The axis with the largest |score| is the dominant trait, and a second axis picks the season within that family:
 
-| dominant | rule | seasons |
-|---|---|---|
-| temp | warm/cool × bright/soft | True Spring, True Autumn, True Winter, True Summer |
-| value | light/deep × warm/cool | Light Spring, Light Summer, Deep Autumn, Deep Winter |
-| chroma | bright/soft × warm/cool | Bright Spring, Bright Winter, Soft Autumn, Soft Summer |
+| dominant | rule                    | seasons                                                |
+| -------- | ----------------------- | ------------------------------------------------------ |
+| temp     | warm/cool × bright/soft | True Spring, True Autumn, True Winter, True Summer     |
+| value    | light/deep × warm/cool  | Light Spring, Light Summer, Deep Autumn, Deep Winter   |
+| chroma   | bright/soft × warm/cool | Bright Spring, Bright Winter, Soft Autumn, Soft Summer |
 
 `npm run check:scoring` evaluates all **186,624** possible answer combinations. It asserts that the result is deterministic and that every season is reachable (the smallest share is Soft Summer at 3.6%). It also prints one example answer set per season for manual QA.
 
@@ -86,21 +87,23 @@ These are typed in `src/services/analytics-events.ts`:
 `app_open`, `onboarding_start`, `onboarding_complete`, `quiz_start`, `quiz_answer`, `quiz_complete`, `result_view`, `palette_view`, `share_tap`, `share_sheet_opened`, `invite_tap`, `invite_sheet_opened`, `referral_open`, `paywall_view`, `paywall_plan_select`, `paywall_buy_tap`, `waitlist_join`, `paywall_dismiss`, `retake_quiz`.
 
 The KPIs map to events like this:
+
 - **Activation:** `quiz_complete` / `onboarding_start`
 - **Viral:** `share_sheet_opened`, `invite_sheet_opened`, `referral_open`
 
 **Share-rate metric note (GO ≥ 10%):** `share_sheet_opened` means the share sheet was shown, **not** that something was shared. expo-sharing (the image share, iOS and Android) and RN `Share` on Android can't tell a share from a Back/dismiss, so they always log `confirmed:false`. Only RN `Share` on iOS (text share / invite) logs `confirmed:true`, when it returns `sharedAction`. Treat `share_sheet_opened / result_view` as an **upper bound** on the share rate. Use `confirmed:true` events as a lower bound, and `referral_open` as the hard signal that a share reached someone.
+
 - **Paywall intent:** `paywall_buy_tap` / `paywall_view`
 - **Retention:** `app_open` with `has_result=true`
 
 ## What's mocked
 
-| Piece | Without env (default) | With Firebase env |
-|---|---|---|
-| Auth | random local id in AsyncStorage | Firebase anonymous auth |
-| DB | AsyncStorage lists per user | Firestore (`users/{uid}`, `users/{uid}/results`, `referrals`, `waitlist`) |
-| Analytics | `console.log('[analytics]', name, params)` | Firebase Analytics on **web only**; console fallback on native (see gaps) |
-| Payments | none: fake door, "Coming soon, you're on the early list" | same |
+| Piece     | Without env (default)                                    | With Firebase env                                                         |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Auth      | random local id in AsyncStorage                          | Firebase anonymous auth                                                   |
+| DB        | AsyncStorage lists per user                              | Firestore (`users/{uid}`, `users/{uid}/results`, `referrals`, `waitlist`) |
+| Analytics | `console.log('[analytics]', name, params)`               | Firebase Analytics on **web only**; console fallback on native (see gaps) |
+| Payments  | none: fake door, "Coming soon, you're on the early list" | same                                                                      |
 
 ## Plug in real Firebase
 

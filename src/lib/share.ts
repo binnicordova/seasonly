@@ -47,9 +47,7 @@ export async function shareCard(
 
 export async function shareText(message: string, url: string): Promise<ShareOutcome> {
   try {
-    const res = await Share.share(
-      Platform.OS === 'ios' ? { message, url } : { message, title: 'Seasonly' },
-    );
+    const res = await Share.share(Platform.OS === 'ios' ? { message, url } : { message, title: 'Seasonly' });
     // Android always resolves with sharedAction, so only trust it on iOS.
     const confirmed = Platform.OS === 'ios' && res.action === Share.sharedAction;
     return { method: 'text', opened: true, confirmed };

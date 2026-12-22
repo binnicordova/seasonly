@@ -34,9 +34,9 @@ export default function Onboarding() {
         <View style={styles.hero}>
           <View style={styles.dots}>
             {PREVIEW.map((id) =>
-              SEASONS[id].best.slice(0, 2).map((s) => (
-                <View key={id + s.hex} style={[styles.dot, { backgroundColor: s.hex }]} />
-              )),
+              SEASONS[id].best
+                .slice(0, 2)
+                .map((s) => <View key={id + s.hex} style={[styles.dot, { backgroundColor: s.hex }]} />),
             )}
           </View>
           <Text style={styles.brand}>Seasonly</Text>
@@ -71,7 +71,14 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginTop: space.lg },
   dots: { flexDirection: 'row', flexWrap: 'wrap', width: 200, justifyContent: 'center', gap: 8 },
   dot: { width: 40, height: 40, borderRadius: 20 },
-  brand: { marginTop: space.lg, fontSize: 16, fontWeight: '800', letterSpacing: 3, color: colors.primary, textTransform: 'uppercase' },
+  brand: {
+    marginTop: space.lg,
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 3,
+    color: colors.primary,
+    textTransform: 'uppercase',
+  },
   headline: { marginTop: space.sm, fontSize: 32, fontWeight: '800', textAlign: 'center', color: colors.text },
   ref: { marginTop: space.md, fontSize: 15, color: colors.primary, textAlign: 'center', fontWeight: '600' },
   steps: { gap: space.md },

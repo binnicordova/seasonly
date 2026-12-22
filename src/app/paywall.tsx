@@ -9,7 +9,13 @@ import { colors, radius, space } from '../ui/theme';
 
 const PLANS: { id: PlanId; title: string; price: number; label: string; note: string }[] = [
   { id: 'annual', title: 'Yearly', price: 29.99, label: '$29.99 / year', note: 'New seasonal lookbooks every quarter' },
-  { id: 'lifetime', title: 'Lifetime', price: 49.99, label: '$49.99 one-time', note: 'Unlock your full Pro palette forever' },
+  {
+    id: 'lifetime',
+    title: 'Lifetime',
+    price: 49.99,
+    label: '$49.99 one-time',
+    note: 'Unlock your full Pro palette forever',
+  },
 ];
 
 const FEATURES = [
@@ -61,7 +67,13 @@ export default function Paywall() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.top}>
-        <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close" testID="paywall-close">
+        <Pressable
+          onPress={close}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          testID="paywall-close"
+        >
           <Text style={styles.close}>✕</Text>
         </Pressable>
       </View>
@@ -80,7 +92,9 @@ export default function Paywall() {
         {joined ? (
           <View style={styles.joined} testID="paywall-coming-soon">
             <Text style={styles.joinedTitle}>Coming soon 💌</Text>
-            <Text style={styles.joinedBody}>You're on the early list. We'll let you know as soon as Pro is ready.</Text>
+            <Text style={styles.joinedBody}>
+              {"You're on the early list. We'll let you know as soon as Pro is ready."}
+            </Text>
             <Button title="Done" onPress={close} style={{ marginTop: space.md }} />
           </View>
         ) : (

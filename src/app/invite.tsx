@@ -12,13 +12,21 @@ export default function Invite() {
 
   useEffect(() => {
     if (!loaded) return;
-    const code = typeof ref === 'string' ? ref.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16) : '';
+    const code =
+      typeof ref === 'string'
+        ? ref
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '')
+            .slice(0, 16)
+        : '';
     if (code) {
       services?.analytics.logEvent('referral_open', { ref_code: code, inviter_season: s ?? 'unknown' });
       recordReferral(code, s)
         .catch((e) => console.warn('[invite] failed to record referral', e))
         .finally(() => setDone(true));
     } else {
+      // No referral code: redirect immediately once state is loaded.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDone(true);
     }
   }, [loaded, ref, s, services, recordReferral]);

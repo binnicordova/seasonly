@@ -43,11 +43,7 @@ export function createFirebaseServices(config: FirebaseOptions): Services {
       });
     },
     async saveProfile(userId, profile) {
-      await setDoc(
-        doc(firestore, 'users', userId),
-        { ...profile, updatedAt: serverTimestamp() },
-        { merge: true },
-      );
+      await setDoc(doc(firestore, 'users', userId), { ...profile, updatedAt: serverTimestamp() }, { merge: true });
     },
     async saveReferral(userId, referral) {
       await addDoc(collection(firestore, 'referrals'), {

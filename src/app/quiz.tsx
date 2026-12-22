@@ -1,5 +1,5 @@
 import { router, useCanGoBack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { QUESTIONS, type Answers } from '../lib/scoring';
@@ -11,8 +11,9 @@ export default function Quiz() {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [submitting, setSubmitting] = useState(false);
-  const startedAt = useRef(Date.now());
-  const isRetake = useRef(Boolean(result)).current;
+  // Captured once on mount (lazy initializers), same as the previous useRef values.
+  const [startedAt] = useState(() => Date.now());
+  const [isRetake] = useState(() => Boolean(result));
   const canGoBack = useCanGoBack();
 
   useEffect(() => {
@@ -32,7 +33,9 @@ export default function Quiz() {
       return;
     }
     setSubmitting(true);
-    await submitQuiz(next, Date.now() - startedAt.current);
+    // Runs in the press handler, not during render (compiler rule false positive).
+    // eslint-disable-next-line react-hooks/purity
+    await submitQuiz(next, Date.now() - startedAt);
     router.replace('/result');
   };
 
@@ -66,7 +69,11 @@ export default function Quiz() {
                 testID={`opt-${q.id}-${o.id}`}
                 accessibilityRole="button"
                 onPress={() => choose(o.id)}
-                style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [
+                  styles.option,
+                  selected && styles.optionSelected,
+                  pressed && { opacity: 0.85 },
+                ]}
               >
                 <Text style={[styles.optionText, selected && { color: colors.primary }]}>{o.label}</Text>
               </Pressable>
@@ -83,7 +90,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingTop: space.sm },
   back: { fontSize: 17, color: colors.muted, fontWeight: '600' },
   count: { fontSize: 15, color: colors.muted, fontWeight: '600' },
-  track: { height: 6, backgroundColor: colors.border, marginHorizontal: space.lg, marginTop: space.md, borderRadius: 3 },
+  track: {
+    height: 6,
+    backgroundColor: colors.border,
+    marginHorizontal: space.lg,
+    marginTop: space.md,
+    borderRadius: 3,
+  },
   fill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
   body: { padding: space.lg },
   prompt: { fontSize: 26, fontWeight: '800', color: colors.text, marginTop: space.md },

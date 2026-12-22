@@ -36,7 +36,15 @@ export function Button({ title, onPress, variant = 'primary', color, disabled, l
   );
 }
 
-export function SwatchGrid({ swatches, size = 64, showNames = true }: { swatches: Swatch[]; size?: number; showNames?: boolean }) {
+export function SwatchGrid({
+  swatches,
+  size = 64,
+  showNames = true,
+}: {
+  swatches: Swatch[];
+  size?: number;
+  showNames?: boolean;
+}) {
   return (
     <View style={styles.grid}>
       {swatches.map((s) => (

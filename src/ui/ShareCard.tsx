@@ -16,7 +16,7 @@ export function ShareCard({ season, ref }: { season: Season; ref?: Ref<ViewHandl
           <View key={s.hex + s.name} style={[styles.swatch, { backgroundColor: s.hex }]} />
         ))}
       </View>
-      <Text style={styles.footer}>What's your season? Find out on Seasonly</Text>
+      <Text style={styles.footer}>{"What's your season? Find out on Seasonly"}</Text>
     </View>
   );
 }

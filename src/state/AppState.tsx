@@ -38,6 +38,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [services, setServices] = useState<Services | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const stateRef = useRef(state);
+  // Intentional "latest value" ref: async actions read the newest state without re-creating callbacks.
+  // eslint-disable-next-line react-hooks/refs
   stateRef.current = state;
 
   useEffect(() => {
@@ -114,10 +116,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (refCode === own) return; // ignore self-referral
       if (!stateRef.current.referredBy) await persist({ ...stateRef.current, referredBy: refCode });
       if (services && userId) {
-        background(
-          services.db.saveReferral(userId, { refCode, inviterSeason, openedAt: Date.now() }),
-          'saveReferral',
-        );
+        background(services.db.saveReferral(userId, { refCode, inviterSeason, openedAt: Date.now() }), 'saveReferral');
         background(services.db.saveProfile(userId, { referredBy: refCode }), 'saveProfile');
       }
     },

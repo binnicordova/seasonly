@@ -62,9 +62,7 @@ test('onboarding → quiz → result → share → paywall → home', async () =
   await waitFor(() =>
     expect(
       JSON.parse(String(logSpy.mock.calls.find((c) => c[0] === '[analytics]' && c[1] === 'share_sheet_opened')?.[2])),
-    ).toEqual(
-      expect.objectContaining({ method: 'image', confirmed: false }),
-    ),
+    ).toEqual(expect.objectContaining({ method: 'image', confirmed: false })),
   );
   expect(loggedEvents()).not.toContain('share_complete');
 
