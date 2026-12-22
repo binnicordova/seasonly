@@ -135,7 +135,7 @@ If no simulator boots, open Xcode → Settings → Components, install an iOS ru
 npx uri-scheme open "exp://127.0.0.1:8081/--/invite?ref=ABCD1234&s=true-winter" --ios
 ```
 
-In a standalone build, the link is `seasonly://invite?ref=…&s=…`. Shared text uses `https://example.com/i/{code}?s={season}`. The invite domain is a placeholder set by `INVITE_WEB_BASE` in `src/lib/referral.ts`. We don't own a domain yet; one will be registered along with the landing page (roadmap v1.1).
+In a standalone build, the link is `seasonly://invite?ref=…&s=…`. Shared text uses `https://seasonly.app/i/{code}?s={season}`, set by `INVITE_WEB_BASE` in `src/lib/referral.ts`. `seasonly.app` is a placeholder domain we don't own yet; it will be registered along with the landing page (roadmap v1.1).
 
 **Checks:**
 
