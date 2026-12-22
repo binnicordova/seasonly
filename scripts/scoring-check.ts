@@ -5,7 +5,9 @@
  * 3. Asserts every one of the 12 seasons is reachable.
  * 4. Prints a known example answer set per season (handy for manual QA).
  */
-import { QUESTIONS, SEASON_IDS, scoreQuiz, type Answers, type SeasonId } from '../src/lib/scoring.ts';
+import { QUESTIONS, type Answers } from '../src/domain/quiz/questions.ts';
+import { scoreQuiz } from '../src/domain/quiz/scoring.ts';
+import { SEASON_IDS, type SeasonId } from '../src/domain/season/seasonId.ts';
 
 const counts = new Map<SeasonId, number>();
 const examples = new Map<SeasonId, Answers>();

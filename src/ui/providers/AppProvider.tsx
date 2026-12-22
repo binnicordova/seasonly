@@ -1,0 +1,131 @@
+/**
+ * Holds the session (progress + anonymous user id) in React state and exposes the
+ * application use cases to screens. Adapters come only from the composition root.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { AppServices } from '../../application/ports/AppServices';
+import type { AnalyticsTracker } from '../../application/ports/AnalyticsTracker';
+import { completeOnboarding as completeOnboardingUseCase } from '../../application/usecases/completeOnboarding';
+import { recordReferral as recordReferralUseCase } from '../../application/usecases/recordReferral';
+import { resetProgress } from '../../application/usecases/resetProgress';
+import type { Session } from '../../application/usecases/session';
+import { startSession } from '../../application/usecases/startSession';
+import { submitQuiz as submitQuizUseCase } from '../../application/usecases/submitQuiz';
+import { INITIAL_PROGRESS, type Progress } from '../../domain/progress/progress';
+import type { Answers } from '../../domain/quiz/questions';
+import type { QuizResultRecord } from '../../domain/quiz/result';
+import { refCodeFromUserId } from '../../domain/referral/referral';
+import { getServices } from '../../infrastructure/composition';
+
+interface AppValue extends Progress {
+  loaded: boolean;
+  services: AppServices | null;
+  userId: string | null;
+  refCode: string | null;
+  completeOnboarding(): Promise<void>;
+  submitQuiz(answers: Answers, durationMs: number): Promise<QuizResultRecord>;
+  recordReferral(refCode: string, inviterSeason?: string): Promise<void>;
+  reset(): Promise<void>;
+}
+
+const AppContext = createContext<AppValue | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [progress, setProgress] = useState<Progress>(INITIAL_PROGRESS);
+  const [loaded, setLoaded] = useState(false);
+  const [baseServices, setBaseServices] = useState<AppServices | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const progressRef = useRef(progress);
+  // Intentional "latest value" ref: async actions read the newest state without re-creating callbacks.
+  // eslint-disable-next-line react-hooks/refs
+  progressRef.current = progress;
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const svc = await getServices();
+      const session = await startSession(svc);
+      if (!alive) return;
+      setProgress(session.progress);
+      setBaseServices(svc);
+      setUserId(session.userId);
+      setLoaded(true);
+      svc.analytics.logEvent('app_open', { has_result: Boolean(session.progress.result) });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Use cases save through this wrapper, so the UI updates as soon as progress changes
+  // (before the storage write finishes) and later actions see the newest value.
+  const services = useMemo<AppServices | null>(
+    () =>
+      baseServices && {
+        ...baseServices,
+        progress: {
+          load: baseServices.progress.load,
+          async save(next) {
+            progressRef.current = next;
+            setProgress(next);
+            await baseServices.progress.save(next);
+          },
+        },
+      },
+    [baseServices],
+  );
+
+  const session = useCallback((): Session => ({ progress: progressRef.current, userId }), [userId]);
+
+  const completeOnboarding = useCallback(async () => {
+    if (services) await completeOnboardingUseCase(services, session());
+  }, [services, session]);
+
+  const submitQuiz = useCallback(
+    async (answers: Answers, durationMs: number) => {
+      if (!services) throw new Error('submitQuiz called before services loaded');
+      const { record } = await submitQuizUseCase(services, session(), answers, durationMs);
+      return record;
+    },
+    [services, session],
+  );
+
+  const recordReferral = useCallback(
+    async (refCode: string, inviterSeason?: string) => {
+      if (services) await recordReferralUseCase(services, session(), refCode, inviterSeason);
+    },
+    [services, session],
+  );
+
+  const reset = useCallback(async () => {
+    if (services) await resetProgress(services);
+  }, [services]);
+
+  const value = useMemo<AppValue>(
+    () => ({
+      ...progress,
+      loaded,
+      services,
+      userId,
+      refCode: userId ? refCodeFromUserId(userId) : null,
+      completeOnboarding,
+      submitQuiz,
+      recordReferral,
+      reset,
+    }),
+    [progress, loaded, services, userId, completeOnboarding, submitQuiz, recordReferral, reset],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
+
+/** Analytics if services are ready (null before boot). */
+export function useAnalytics(): AnalyticsTracker | null {
+  return useApp().services?.analytics ?? null;
+}
