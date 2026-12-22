@@ -8,7 +8,7 @@ Find your colour season in two minutes and get a palette to shop with. No accoun
 
 **Give anyone an honest colour season they'd be proud to share.**
 
-**North Star metric: weekly shared results.** This counts the results shared each week, measured as share-complete ÷ result-view. A share is where the user gets value (an identity label they're proud of, like "I'm a Deep Winter") and where growth comes from (friends install the app to compare), so one number tracks both. `[source: AIN-1, AIN-7 D1]`
+**North Star metric: weekly shared results**, the number of results shared per week (`share_sheet_opened` with a result, deduped per user per day). Its quality driver is **share rate** = share complete ÷ `result_view` (§6). Because of the share-rate caveat, we report it alongside weekly `referral_open`. A share is where the user gets value (an identity label they're proud of, like "I'm a Deep Winter") and where growth comes from (friends install the app to compare), so one number tracks both. `[source: AIN-1, AIN-7 D1]`
 
 ## 2. The problem, and who has it (niche)
 
@@ -52,7 +52,7 @@ Find your colour season in two minutes and get a palette to shop with. No accoun
 
 `[source: AIN-2 competitor scan]`
 
-**Wedge:** honest, deterministic results, no dark patterns, and sharing that's never forced. **ASO keywords** (to be confirmed by the Growth & Virality Lead): colour analysis, colour season, seasonal colour palette, what colours suit me, and the 12 season names (for example "Soft Summer palette").
+**Wedge:** honest, deterministic results, no dark patterns, and sharing that's never forced. **ASO keywords** (confirmed by the Growth & Virality Lead): color analysis / colour analysis, seasonal color analysis, color season test, what colors suit me, skin undertone, color palette for my skin tone, and the 12 season names (for example "Soft Summer palette", "Deep Winter colors"). Use the US spelling in the US store metadata and the UK spelling in the en-GB/AU localisations. Brand angle: "free, no photo, no paywall".
 
 ## 5. Monetization strategy (roadmap only)
 
@@ -70,13 +70,13 @@ Price points will be decided and tested internally, and they aren't published he
 
 `[source: AIN-1 §6, minimum samples from AIN-1 and AIN-3 §3]` Metrics are read over the **first 200–500 users**. Below the minimum sample, the result is **inconclusive, not GO**. Paywall metrics are dropped, because v1 has no paywall.
 
-| Metric                                 | Definition (events in `src/services/analytics-events.ts`)                        | GO                    | ITERATE   | KILL                           |
-| -------------------------------------- | -------------------------------------------------------------------------------- | --------------------- | --------- | ------------------------------ |
-| **Activation**                         | install (first `app_open`) → `quiz_complete`                                     | ≥ 60%                 | 40–59%    | < 40%                          |
-| **Result trust**                       | "Feels like me" thumbs-up on the result. This event is planned and not in v1 yet | ≥ 60%                 | 40–59%    | < 40%                          |
-| **Share rate** (drives the North Star) | share complete ÷ `result_view` (see the caveat below)                            | ≥ 15%                 | 6–14.9%   | < 6%                           |
-| **K (invite virality)**                | referred installs ÷ all installs (`referral_open`)                               | ≥ 0.1 (v2 target 0.3) | 0.05–0.1  | < 0.05 after v2 friend-compare |
-| **Retention**                          | D1 / D7 `app_open` with `has_result=true`                                        | ≥ 20% / ≥ 8%          | secondary | < 10% / < 4%                   |
+| Metric                                 | Definition (events in `src/services/analytics-events.ts`)                                                                                                                                       | GO                    | ITERATE    | KILL                           |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------- | ------------------------------ |
+| **Activation**                         | install (first `app_open`) → `quiz_complete`                                                                                                                                                    | ≥ 60%                 | 40–59%     | < 40%                          |
+| **Result trust**                       | "Feels like me" thumbs-up on the result. This event is planned and not in v1 yet                                                                                                                | ≥ 60%                 | 40–59%     | < 40%                          |
+| **Share rate** (drives the North Star) | share complete ÷ `result_view` (see the caveat below)                                                                                                                                           | ≥ 15%                 | 6–14.9%    | < 6%                           |
+| **K (invite virality)**                | new users whose first open is attributed via `referral_open` ÷ users who reached `result_view`, per weekly cohort (invites per sharer × invite conversion). A lower bound until v1.1, see below | ≥ 0.1 (v2 target 0.3) | 0.05–0.099 | < 0.05 after v2 friend-compare |
+| **Retention**                          | D1 / D7 `app_open` with `has_result=true`                                                                                                                                                       | ≥ 20% / ≥ 8%          | secondary  | < 10% / < 4%                   |
 
 **Decision rule:**
 
@@ -135,7 +135,7 @@ If no simulator boots, open Xcode → Settings → Components, install an iOS ru
 npx uri-scheme open "exp://127.0.0.1:8081/--/invite?ref=ABCD1234&s=true-winter" --ios
 ```
 
-In a standalone build, the link is `seasonly://invite?ref=…&s=…`. Shared text uses `https://seasonly.app/i/{code}?s={season}`, which is a placeholder domain until the landing page exists (roadmap v1.1).
+In a standalone build, the link is `seasonly://invite?ref=…&s=…`. Shared text uses `https://seasonly.app/i/{code}?s={season}`, which is a placeholder domain (not registered yet) until the landing page exists (roadmap v1.1).
 
 **Checks:**
 
@@ -151,7 +151,9 @@ npm run verify            # typecheck + scoring + tests + iOS bundle check
 
 1. On the result screen, **Share my palette** captures the share card as a PNG (`react-native-view-shot`) and opens the share sheet (`expo-sharing`). If capture fails, it falls back to text and a link.
 2. **Invite a friend** shares the referral link `…/i/{code}?s={season}`. The code is derived from the local UUID.
-3. A friend who opens the link lands on `invite`. The referrer is recorded locally (self-referrals are ignored), and the friend is sent into the quiz to compare seasons.
+3. A friend who opens the link lands on `invite`. The referrer is recorded locally, and the friend is sent into the quiz to compare seasons. Self-referrals are ignored, and **first touch wins**: only the first referrer is recorded and later links are ignored, so K isn't double-counted.
+
+> **Attribution gap (v1):** a friend who doesn't have the app yet loses `ref` and `s` when they install. There's no deferred deep link, and Firebase Dynamic Links has been shut down. So in v1, `referral_open` only counts friends who already have the app. **Until v1.1, K is a lower bound.** Install attribution needs the landing page: pass `ref` through the store link or install referrer, or add a paste-code fallback on the invite screen.
 
 ### Release and OTA strategy (EAS Update)
 
