@@ -163,10 +163,10 @@ npm run verify            # typecheck + scoring + tests + iOS bundle check
 | `preview`     | `preview` (internal distribution) | Team and QA | Every merge to `main` → `eas update --channel preview` |
 | `production`  | `production` (store)              | Users       | Promoted from preview after QA passes                  |
 
-- `runtimeVersion` uses the `appVersion` policy. JS-only changes ship over the air. Any native change (a new native module or a config plugin) requires a new store build and a version bump.
+- `runtimeVersion` uses the `fingerprint` policy: the runtime is a hash of the native project, so an OTA update only reaches binaries with matching native code. JS-only changes ship over the air. Any native change (a new native module, a config plugin, a permission or an Expo SDK bump) changes the fingerprint and requires a new store build.
 - OTA updates are for fixes and content. Don't use them to change behaviour that store review would have to approve.
 - Roll back by republishing the previous update to the channel (`eas update:republish`).
-- The EAS project ID in `app.json` is still a placeholder (`REPLACE_WITH_EAS_PROJECT_ID`). It's set once by running `npx eas-cli@latest init` with the company Expo account.
+- The EAS project is `@llaapp/seasonly` (ID `d6727930-bad3-4917-b1fd-1f88a7989189`). The Android version code is managed remotely by EAS (`appVersionSource: remote`, `autoIncrement` on production builds).
 
 ### Contributing
 
