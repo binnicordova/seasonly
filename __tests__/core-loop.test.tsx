@@ -22,6 +22,18 @@ jest.mock('react-native-view-shot', () => ({
   captureRef: jest.fn(async () => 'file:///tmp/seasonly-card.png'),
 }));
 
+// Every tap here is a deliberate one (seconds apart), so the double-tap guard never blocks it.
+// The guard itself is covered in edge-cases.test.tsx.
+let mockNow = 0;
+jest.mock('../src/ui/hooks/useTapGuard', () => {
+  const actual = jest.requireActual('../src/ui/hooks/useTapGuard');
+  const { useState } = jest.requireActual('react');
+  return {
+    ...actual,
+    useTapGuard: () => useState(() => actual.createTapGuard(actual.TAP_COOLDOWN_MS, () => (mockNow += 10_000)))[0],
+  };
+});
+
 beforeEach(async () => {
   const AsyncStorage = require('@react-native-async-storage/async-storage');
   await AsyncStorage.clear();

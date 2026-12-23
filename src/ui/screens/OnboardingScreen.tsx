@@ -26,15 +26,20 @@ export function OnboardingScreen() {
   }, [services]);
 
   const start = async () => {
-    await completeOnboarding();
+    try {
+      await completeOnboarding();
+    } catch (e) {
+      // Only the storage write failed; the flag is already set in memory, so carry on.
+      console.warn('[onboarding] could not save progress', e);
+    }
     services?.analytics.logEvent('onboarding_complete', {});
     router.replace('/quiz');
   };
 
   return (
-    <ScreenTemplate scroll={false} contentStyle={styles.container}>
+    <ScreenTemplate contentStyle={styles.container}>
       <View style={styles.hero}>
-        <View style={styles.dots}>
+        <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {PREVIEW.map((id) =>
             SEASONS[id].best
               .slice(0, 2)
@@ -71,7 +76,8 @@ export function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { justifyContent: 'space-between' },
+  // Scrolls (instead of a fixed-height screen) so large Dynamic Type never clips the steps or button.
+  container: { flexGrow: 1, justifyContent: 'space-between', gap: space.lg },
   hero: { alignItems: 'center', marginTop: space.lg },
   dots: {
     flexDirection: 'row',

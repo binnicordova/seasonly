@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { borderWidth, colors, opacity, radius, sizes, space } from '../theme';
+import { useTapGuard } from '../hooks/useTapGuard';
 import { Text } from './Text';
 
 export interface ButtonProps {
@@ -12,18 +13,38 @@ export interface ButtonProps {
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Read by screen readers instead of `title`, when the title alone is ambiguous. */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
-export function Button({ title, onPress, variant = 'primary', color, disabled, loading, style, testID }: ButtonProps) {
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  color,
+  disabled,
+  loading,
+  style,
+  testID,
+  accessibilityLabel,
+  accessibilityHint,
+}: ButtonProps) {
+  // A double tap must not run the action (e.g. navigate) twice.
+  const allowTap = useTapGuard();
   const bg = variant === 'primary' ? (color ?? colors.primary) : variant === 'secondary' ? colors.card : 'transparent';
   const fg = variant === 'primary' ? colors.primaryText : (color ?? colors.text);
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
       disabled={disabled || loading}
-      onPress={onPress}
+      onPress={() => {
+        if (allowTap()) onPress();
+      }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: bg, opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1 },
@@ -49,5 +70,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
 });

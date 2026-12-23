@@ -100,6 +100,8 @@ export const shadows = {
 /** Minimum touch height for primary actions. */
 export const sizes = {
   buttonHeight: 52,
+  /** Smallest tap target (iOS HIG 44pt; Android asks for 48dp, which buttons and options exceed). */
+  minTouch: 44,
   progressTrack: 6,
   onboardingDot: 40,
   onboardingDots: 200,
