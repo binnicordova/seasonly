@@ -20,7 +20,6 @@ export function RootLayout() {
           <Stack.Screen name="quiz" options={{ gestureEnabled: false }} />
           <Stack.Screen name="result" options={{ gestureEnabled: false }} />
           <Stack.Screen name="home" />
-          <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
           <Stack.Screen name="invite" />
         </Stack>
       </AppProvider>

@@ -19,6 +19,7 @@ Legend: **Native** = ships native (iOS/Android) code, so it must be in Expo Go. 
 | `react-dom`                                 | 19.3.0    | JS     | n/a (web only)    | n/a                                                                                | Keep (web target)           |
 | `react-native`                              | 0.88.2    | Core   | Yes (the runtime) | n/a                                                                                | Keep                        |
 | `@react-native-async-storage/async-storage` | 2.2.0     | Native | ✅ Included       | [async-storage](https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/)         | Keep (chosen storage)       |
+| `expo-crypto`                               | ~58.0.9   | Native | ✅ Included       | [crypto](https://docs.expo.dev/versions/v58.0.0/sdk/crypto/)                       | Keep (local UUID, AIN-20)   |
 | `expo-constants`                            | ~58.0.16  | Native | ✅ Included       | [constants](https://docs.expo.dev/versions/v58.0.0/sdk/constants/)                 | Keep                        |
 | `expo-linking`                              | ~58.0.18  | Native | ✅ Included       | [linking](https://docs.expo.dev/versions/v58.0.0/sdk/linking/)                     | Keep (deep links / invites) |
 | `expo-router`                               | ~58.1.2   | Native | ✅ Included       | [router](https://docs.expo.dev/versions/v58.0.0/sdk/router/)                       | Keep                        |
@@ -28,7 +29,6 @@ Legend: **Native** = ships native (iOS/Android) code, so it must be in Expo Go. 
 | `react-native-safe-area-context`            | ~5.11.1   | Native | ✅ Included       | [safe-area-context](https://docs.expo.dev/versions/v58.0.0/sdk/safe-area-context/) | Keep                        |
 | `react-native-screens`                      | ~4.31.0   | Native | ✅ Included       | [screens](https://docs.expo.dev/versions/v58.0.0/sdk/screens/)                     | Keep                        |
 | `react-native-view-shot`                    | 6.1.1     | Native | ✅ Included ⚑     | [captureRef](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/)               | Keep (flagged, see below)   |
-| `firebase` (JS SDK)                         | ^13.5.1   | JS     | n/a (pure JS)     | n/a (not an Expo module)                                                           | **Remove in v1**            |
 
 ## Dev dependencies (`devDependencies`)
 
@@ -47,7 +47,7 @@ All are build/test tooling and are never bundled into the app, so Expo Go doesn'
 | `prettier`                      | ^3.10.3   | JS   | Formatting                                  |
 | `typescript`                    | ~6.0.3    | JS   | Type checking (strict)                      |
 
-## Planned changes for v1
+## v1 changes (done in AIN-20)
 
 ### Removals (zero-friction core)
 
@@ -63,7 +63,7 @@ All are build/test tooling and are never bundled into the app, so Expo Go doesn'
 | `expo-crypto`                               | Native | ✅ Included      | ~58.0.9             | [crypto](https://docs.expo.dev/versions/v58.0.0/sdk/crypto/)               | `Crypto.randomUUID()` for local user ids and result ids       |
 | `@react-native-async-storage/async-storage` | Native | ✅ Included      | 2.2.0 (installed)   | [async-storage](https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/) | **Chosen storage**: key-value persistence of profile + result |
 
-Install with `npx expo install expo-crypto`.
+Installed with `npx expo install expo-crypto` (AIN-20). `firebase` was removed with `npm uninstall firebase`, together with `src/infrastructure/firebase/`, the paywall route/screen, the `joinWaitlist` use case, the paywall analytics events and the `EXPO_PUBLIC_FIREBASE_*` keys.
 
 **Storage choice:** AsyncStorage only. v1 persists one small JSON document (onboarding flag, latest result,
 referral). That is a key-value need with no queries, so AsyncStorage is enough and already installed.

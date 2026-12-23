@@ -1,12 +1,10 @@
 /**
  * Typed analytics events. The AIN-9 analytics-plan document was not accessible
- * when this was built, so names follow GA4/Firebase conventions (snake_case,
+ * when this was built, so names follow GA4 conventions (snake_case,
  * <= 40 chars, params are flat primitives). See README "Decisions".
  */
 import type { SeasonId } from '../../domain/season/seasonId';
 
-export type PlanId = 'lifetime' | 'annual';
-export type PaywallSource = 'result' | 'home' | 'deeplink';
 export type ShareMethod = 'image' | 'text';
 
 export interface AnalyticsEvents {
@@ -29,11 +27,6 @@ export interface AnalyticsEvents {
   /** Invite share sheet shown; `confirmed` only true on iOS when the user actually shared. */
   invite_sheet_opened: { confirmed: boolean };
   referral_open: { ref_code: string; inviter_season: string };
-  paywall_view: { source: PaywallSource };
-  paywall_plan_select: { plan: PlanId };
-  paywall_buy_tap: { plan: PlanId; price: number; currency: 'USD' };
-  waitlist_join: { plan: PlanId };
-  paywall_dismiss: { source: PaywallSource };
   retake_quiz: Record<string, never>;
 }
 

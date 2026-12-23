@@ -1,31 +1,36 @@
-/** Local mock backend: results, profile, referrals and waitlist kept in a key-value store. */
+/** On-device result history, profile and referrals, kept in a key-value store (AsyncStorage). */
 import type { KeyValueStore } from '../../application/ports/KeyValueStore';
-import type { ResultRepository } from '../../application/ports/ResultRepository';
+import type { Profile, ReferralRecord, ResultRepository } from '../../application/ports/ResultRepository';
+import type { QuizResultRecord } from '../../domain/quiz/result';
 
 const k = (userId: string, name: string) => `seasonly:db:${userId}:${name}`;
+const MAX_ITEMS = 50;
 
 export function createLocalResultRepository(store: KeyValueStore): ResultRepository {
-  async function appendList(key: string, item: unknown): Promise<void> {
+  async function readJson<T>(key: string, fallback: T): Promise<T> {
     const raw = await store.getItem(key);
-    const list: unknown[] = raw ? (JSON.parse(raw) as unknown[]) : [];
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  }
+
+  async function appendList(key: string, item: unknown): Promise<void> {
+    const list = await readJson<unknown[]>(key, []);
     list.push(item);
-    await store.setItem(key, JSON.stringify(list.slice(-50)));
+    await store.setItem(key, JSON.stringify(list.slice(-MAX_ITEMS)));
   }
 
   return {
     async saveResult(userId, result) {
       await appendList(k(userId, 'results'), result);
     },
+    listResults: (userId) => readJson<QuizResultRecord[]>(k(userId, 'results'), []),
     async saveProfile(userId, profile) {
-      const raw = await store.getItem(k(userId, 'profile'));
-      const prev = raw ? (JSON.parse(raw) as object) : {};
+      const prev = await readJson<Profile>(k(userId, 'profile'), {});
       await store.setItem(k(userId, 'profile'), JSON.stringify({ ...prev, ...profile }));
     },
+    loadProfile: (userId) => readJson<Profile>(k(userId, 'profile'), {}),
     async saveReferral(userId, referral) {
       await appendList(k(userId, 'referrals'), referral);
     },
-    async saveWaitlistIntent(userId, intent) {
-      await appendList(k(userId, 'waitlist'), intent);
-    },
+    listReferrals: (userId) => readJson<ReferralRecord[]>(k(userId, 'referrals'), []),
   };
 }

@@ -43,14 +43,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const svc = await getServices();
-      const session = await startSession(svc);
-      if (!alive) return;
-      setProgress(session.progress);
-      setBaseServices(svc);
-      setUserId(session.userId);
-      setLoaded(true);
-      svc.analytics.logEvent('app_open', { has_result: Boolean(session.progress.result) });
+      let svc: AppServices | null = null;
+      try {
+        svc = await getServices();
+        const session = await startSession(svc);
+        if (!alive) return;
+        setProgress(session.progress);
+        setBaseServices(svc);
+        setUserId(session.userId);
+        setLoaded(true);
+        svc.analytics.logEvent('app_open', { has_result: Boolean(session.progress.result) });
+      } catch (e) {
+        // Storage failed at boot: start from a fresh session instead of hanging on the boot screen.
+        console.warn('[boot] could not restore the session; starting fresh', e);
+        if (!alive) return;
+        if (svc) setBaseServices(svc);
+        setLoaded(true);
+      }
     })();
     return () => {
       alive = false;

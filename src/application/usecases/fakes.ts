@@ -15,18 +15,23 @@ export function createFakeServices(opts: { userId?: string | null; share?: Share
   };
 
   const services: AppServices = {
-    backend: 'local',
     identity: {
-      async getUserId() {
-        if (opts.userId === null) throw new Error('offline');
+      async load() {
+        if (opts.userId === null) throw new Error('storage unavailable');
         return opts.userId ?? 'local_user12345678';
       },
+      async save() {
+        if (opts.userId === null) throw new Error('storage unavailable');
+      },
     },
+    ids: { randomUUID: () => '00000000-0000-4000-8000-000000000000' },
     results: {
       saveResult: record('saveResult'),
+      listResults: async () => [],
       saveProfile: record('saveProfile'),
+      loadProfile: async () => ({}),
       saveReferral: record('saveReferral'),
-      saveWaitlistIntent: record('saveWaitlistIntent'),
+      listReferrals: async () => [],
     },
     analytics: {
       setUserId: () => undefined,
