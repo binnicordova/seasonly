@@ -3,7 +3,6 @@ import { QUESTIONS, type Answers } from '../../domain/quiz/questions';
 import { scoreQuiz } from '../../domain/quiz/scoring';
 import { completeOnboarding } from './completeOnboarding';
 import { createFakeServices } from './fakes';
-import { joinWaitlist } from './joinWaitlist';
 import { recordReferral } from './recordReferral';
 import { resetProgress } from './resetProgress';
 import { inviteFriend, shareResult } from './shareResult';
@@ -28,7 +27,7 @@ describe('startSession', () => {
       userId: USER,
     });
   });
-  test('continues offline when sign-in fails', async () => {
+  test('continues without an id when the identity store fails', async () => {
     const f = createFakeServices({ userId: null });
     expect(await startSession(f.services)).toEqual({ progress: INITIAL_PROGRESS, userId: null });
   });
@@ -92,12 +91,22 @@ describe('recordReferral', () => {
       { method: 'saveProfile', userId: USER, data: { referredBy: 'ABCD1234' } },
     ]);
   });
-  test('keeps the first inviter locally', async () => {
+  test('first touch wins: a second link writes nothing, locally or to history/profile', async () => {
     const f = createFakeServices();
     const progress = { ...INITIAL_PROGRESS, referredBy: 'FIRST' };
-    expect((await recordReferral(f.services, { ...session, progress }, 'SECOND')).referredBy).toBe('FIRST');
+    const next = await recordReferral(f.services, { ...session, progress }, 'SECOND');
+    expect(next).toBe(progress);
+    expect(next.referredBy).toBe('FIRST');
     expect(f.saved()).toBeNull();
-    expect(f.writes.map((w) => w.method)).toEqual(['saveReferral', 'saveProfile']);
+    expect(f.writes).toEqual([]);
+  });
+  test('first touch across two opens in a row keeps the first code only', async () => {
+    const f = createFakeServices({ now: 5 });
+    const first = await recordReferral(f.services, session, 'FIRST1');
+    await recordReferral(f.services, { ...session, progress: first }, 'SECOND2');
+    expect(f.saved()?.referredBy).toBe('FIRST1');
+    expect(f.writes.filter((w) => w.method === 'saveProfile').map((w) => w.data)).toEqual([{ referredBy: 'FIRST1' }]);
+    expect(f.writes.filter((w) => w.method === 'saveReferral')).toHaveLength(1);
   });
   test('ignores self-referrals', async () => {
     const f = createFakeServices();
@@ -149,17 +158,6 @@ describe('shareResult / inviteFriend', () => {
     expect(f.events).toEqual([
       { name: 'invite_tap', params: { season: 'none', source: 'home' } },
       { name: 'invite_sheet_opened', params: { confirmed: true } },
-    ]);
-  });
-});
-
-describe('joinWaitlist', () => {
-  test('logs intent and writes the waitlist entry', () => {
-    const f = createFakeServices({ now: 9 });
-    joinWaitlist(f.services, { userId: USER }, { id: 'annual', price: 29.99 });
-    expect(f.events.map((e) => e.name)).toEqual(['paywall_buy_tap', 'waitlist_join']);
-    expect(f.writes).toEqual([
-      { method: 'saveWaitlistIntent', userId: USER, data: { plan: 'annual', price: 29.99, createdAt: 9 } },
     ]);
   });
 });

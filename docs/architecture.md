@@ -102,7 +102,7 @@ fails on a violation.
 ## Folder map (refactor PR, AIN-19)
 
 Before → after. The refactor is behaviour-preserving: the core-loop test passes unchanged apart from import paths.
-Firebase and the paywall are still in place here; the next PR (AIN-20) removes them.
+AIN-20 then removed Firebase and the paywall, and replaced the identity adapter (see "Local identity and storage" below).
 
 | Before                             | After                                                                                                                                             |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -111,7 +111,7 @@ Firebase and the paywall are still in place here; the next PR (AIN-20) removes t
 | `src/lib/referral.ts`              | `src/domain/referral/referral.ts` (codes, links, share text) + `src/infrastructure/linking/deepLinks.ts` (`buildInviteLink`, uses `expo-linking`) |
 | `src/lib/share.ts`                 | port `src/application/ports/Sharer.ts` + adapter `src/infrastructure/sharing/ExpoSharer.ts`                                                       |
 | `src/services/types.ts`            | `src/application/ports/*.ts` (one port per file) + `src/domain/progress/progress.ts`                                                              |
-| `src/services/local.ts`            | `src/infrastructure/{storage/LocalResultRepository,identity/LocalIdentity,analytics/LocalAnalytics}.ts`                                           |
+| `src/services/local.ts`            | `src/infrastructure/{storage/LocalResultRepository,identity/*,analytics/LocalAnalytics}.ts`                                                       |
 | `src/services/analytics-events.ts` | `src/application/analytics/events.ts` (event names + payload types)                                                                               |
 | `src/services/firebase.ts`         | `src/infrastructure/firebase/FirebaseServices.ts` (removed in AIN-20)                                                                             |
 | `src/services/index.ts`            | `src/infrastructure/composition.ts` (composition root)                                                                                            |
@@ -133,27 +133,39 @@ src/
 │   ├── referral/      referral.ts, referral.test.ts
 │   └── progress/      progress.ts
 ├── application/
-│   ├── ports/         KeyValueStore.ts, ProgressRepository.ts, ResultRepository.ts, UserIdentity.ts, Clock.ts,
-│   │                  Sharer.ts, AnalyticsTracker.ts, AppServices.ts
+│   ├── ports/         KeyValueStore.ts, ProgressRepository.ts, ResultRepository.ts, IdentityStore.ts, IdGenerator.ts,
+│   │                  Clock.ts, Sharer.ts, AnalyticsTracker.ts, AppServices.ts
 │   ├── analytics/     events.ts
-│   └── usecases/      startSession, completeOnboarding, submitQuiz, recordReferral, resetProgress, shareResult
-│                      (+ inviteFriend), joinWaitlist; fakes.ts + usecases.test.ts
+│   └── usecases/      getOrCreateUserId, startSession, completeOnboarding, submitQuiz, recordReferral, resetProgress, shareResult
+│                      (+ inviteFriend); fakes.ts + usecases.test.ts
 ├── infrastructure/
-│   ├── storage/       AsyncStorageStore.ts, KeyValueProgressRepository.ts, LocalResultRepository.ts
-│   ├── identity/      LocalIdentity.ts
+│   ├── storage/       AsyncStorageStore.ts, KeyValueProgressRepository.ts, LocalResultRepository.ts, persistence.test.ts
+│   ├── identity/      KeyValueIdentityStore.ts, ExpoIdGenerator.ts (expo-crypto)
 │   ├── clock/         SystemClock.ts
 │   ├── sharing/       ExpoSharer.ts
 │   ├── linking/       deepLinks.ts
 │   ├── analytics/     LocalAnalytics.ts
-│   ├── firebase/      FirebaseServices.ts (removed in AIN-20)
 │   └── composition.ts
 ├── ui/
 │   ├── theme/  atoms/  molecules/  organisms/  templates/  screens/  hooks/  providers/
-└── app/               _layout.tsx, index.tsx, onboarding.tsx, quiz.tsx, result.tsx, invite.tsx, home.tsx, paywall.tsx
+└── app/               _layout.tsx, index.tsx, onboarding.tsx, quiz.tsx, result.tsx, invite.tsx, home.tsx
 ```
 
 `src/domain/quiz/scoring.ts` keeps `.ts` extensions on its relative imports so `npm run check:scoring` can run it
 directly in Node (type stripping); Metro and `tsc` accept both forms.
+
+## Local identity and storage (AIN-20)
+
+v1 has no login, backend or env vars. Everything is on the device, in AsyncStorage.
+
+- **Identity:** the `getOrCreateUserId` use case loads the id from the `IdentityStore` port. On first launch it
+  asks the `IdGenerator` port for a new id (`expo-crypto` `randomUUID()`, UUID v4) and saves it under
+  `seasonly:uid`. Every later launch reuses it. The id is shown on the Home screen's About line (`testID="install-id"`).
+- **Progress** (`seasonly:app:v1`): onboarding flag, latest result, first referral code.
+- **History** (`seasonly:db:<uid>:results|profile|referrals`): every quiz result (last 50), a small profile and the
+  first referral open.
+- **Referrals are first-touch:** once `referredBy` is set, later invite links write nothing.
+- **Boot never hangs:** `AppProvider` catches boot failures and still sets `loaded`, starting from a fresh session.
 
 ## Native UI: Expo UI (SwiftUI) decision
 

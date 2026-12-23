@@ -1,7 +1,7 @@
 /**
  * End-to-end core loop through the real Expo Router screens (jest-expo, iOS preset):
  * onboarding → 10-question quiz → result → share (image via share sheet)
- * → paywall fake door → "Coming soon" → home "My palette".
+ * → home "My palette" (with the local install id). v1 has no paywall, login or Firebase.
  */
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as Sharing from 'expo-sharing';
@@ -13,6 +13,7 @@ import { SEASONS } from '../src/domain/season/seasons';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID() }));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
@@ -32,7 +33,7 @@ function loggedEvents(): string[] {
   return logSpy.mock.calls.filter((c) => c[0] === '[analytics]').map((c) => String(c[1]));
 }
 
-test('onboarding → quiz → result → share → paywall → home', async () => {
+test('onboarding → quiz → result → share → home', async () => {
   const r = await renderRouter('./src/app', { initialUrl: '/' });
 
   // Onboarding
@@ -67,20 +68,12 @@ test('onboarding → quiz → result → share → paywall → home', async () =
   );
   expect(loggedEvents()).not.toContain('share_complete');
 
-  // Paywall fake door
-  await fireEvent.press(screen.getByTestId('unlock-pro'));
-  await waitFor(() => expect(r.getPathname()).toBe('/paywall'));
-  await fireEvent.press(screen.getByTestId('plan-annual'));
-  await fireEvent.press(screen.getByTestId('paywall-buy'));
-  await screen.findByTestId('paywall-coming-soon');
-  expect(screen.getByText(/on the early list/)).toBeTruthy();
-  await fireEvent.press(screen.getByText('Done'));
-
-  // Home "My palette"
-  await waitFor(() => expect(r.getPathname()).toBe('/result'));
   await fireEvent.press(screen.getByTestId('go-home'));
   await waitFor(() => expect(r.getPathname()).toBe('/home'));
   await screen.findByText('Your best colours');
+  expect(screen.getByTestId('install-id').props.children.join('')).toMatch(
+    /ID [0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+  );
 
   const events = loggedEvents();
   for (const e of [
@@ -93,14 +86,29 @@ test('onboarding → quiz → result → share → paywall → home', async () =
     'result_view',
     'share_tap',
     'share_sheet_opened',
-    'paywall_view',
-    'paywall_plan_select',
-    'paywall_buy_tap',
-    'waitlist_join',
     'palette_view',
   ]) {
     expect(events).toContain(e);
   }
+  expect(events.some((e) => e.startsWith('paywall') || e.startsWith('waitlist'))).toBe(false);
+});
+
+test('v1 has no paywall route and no Firebase', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const root = process.cwd();
+  const routes: string[] = fs.readdirSync(path.join(root, 'src/app'));
+  expect(routes.filter((f) => /paywall|login|signin|subscribe/i.test(f))).toEqual([]);
+  expect(fs.existsSync(path.join(root, 'src/infrastructure/firebase'))).toBe(false);
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  expect(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((d) => /firebase/i.test(d))).toEqual([]);
+});
+
+test('/paywall is not a route', async () => {
+  const r = await renderRouter('./src/app', { initialUrl: '/paywall' });
+  expect(r.getPathname()).toBe('/paywall');
+  expect(screen.queryByTestId('paywall-buy')).toBeNull();
+  expect(await screen.findByText(/unmatched|doesn't exist|not found/i)).toBeTruthy();
 });
 
 test('share falls back to RN Share text + link when image sharing is unavailable', async () => {
@@ -136,4 +144,24 @@ test('invite deep link records the referral and lands on onboarding', async () =
   await screen.findByText('Find my season');
   expect(r.getPathname()).toBe('/onboarding');
   expect(loggedEvents()).toContain('referral_open');
+});
+
+test('result and UUID survive a kill + relaunch (same device storage)', async () => {
+  const AsyncStorage = require('@react-native-async-storage/async-storage');
+  const first = await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByText('Find my season');
+  await fireEvent.press(screen.getByTestId('start-quiz'));
+  for (const q of QUESTIONS) await fireEvent.press(await screen.findByTestId(`opt-${q.id}-${q.options[0]!.id}`));
+  await waitFor(() => expect(first.getPathname()).toBe('/result'));
+  const uid = await AsyncStorage.getItem('seasonly:uid');
+  expect(uid).toMatch(/^[0-9a-f-]{36}$/);
+  first.unmount();
+
+  // Relaunch: all React state is gone; the app boots again from AsyncStorage only.
+  const second = await renderRouter('./src/app', { initialUrl: '/' });
+  await waitFor(() => expect(second.getPathname()).toBe('/home'));
+  await screen.findByText('Your best colours');
+  expect(screen.getByTestId('install-id').props.children.join('')).toContain(uid);
+  expect(await AsyncStorage.getItem('seasonly:uid')).toBe(uid);
+  second.unmount();
 });
