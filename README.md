@@ -70,7 +70,7 @@ Price points will be decided and tested internally, and they aren't published he
 
 `[source: AIN-1 §6, minimum samples from AIN-1 and AIN-3 §3]` Metrics are read over the **first 200–500 users**. Below the minimum sample, the result is **inconclusive, not GO**. Paywall metrics are dropped, because v1 has no paywall.
 
-| Metric                                 | Definition (events in `src/services/analytics-events.ts`)                                                                                                                                       | GO                    | ITERATE    | KILL                           |
+| Metric                                 | Definition (events in `src/application/analytics/events.ts`)                                                                                                                                    | GO                    | ITERATE    | KILL                           |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------- | ------------------------------ |
 | **Activation**                         | install (first `app_open`) → `quiz_complete`                                                                                                                                                    | ≥ 60%                 | 40–59%     | < 40%                          |
 | **Result trust**                       | "Feels like me" thumbs-up on the result. This event is planned and not in v1 yet                                                                                                                | ≥ 60%                 | 40–59%     | < 40%                          |
@@ -106,7 +106,7 @@ Each decision is recorded in the AIN-7 decision log.
 
 - **No login.** Identity is a local random UUID generated with `expo-crypto` (`Crypto.randomUUID()`) on first launch and kept on the device.
 - **All data stays local** (AsyncStorage). The app works offline and fully in Expo Go.
-- **No Firebase Auth and no paywall in v1.** Backend adapters exist behind interfaces (`src/services/`), so they can be added later without touching the UI.
+- **No Firebase Auth and no paywall in v1.** Backend adapters exist behind ports (`src/application/ports/`, adapters in `src/infrastructure/`), so they can be added later without touching the UI.
 
 ### Architecture
 
@@ -135,7 +135,7 @@ If no simulator boots, open Xcode → Settings → Components, install an iOS ru
 npx uri-scheme open "exp://127.0.0.1:8081/--/invite?ref=ABCD1234&s=true-winter" --ios
 ```
 
-In a standalone build, the link is `seasonly://invite?ref=…&s=…`. Shared text uses `https://seasonly.app/i/{code}?s={season}`, set by `INVITE_WEB_BASE` in `src/lib/referral.ts`. `seasonly.app` is a placeholder domain we don't own yet; it will be registered along with the landing page (roadmap v1.1).
+In a standalone build, the link is `seasonly://invite?ref=…&s=…`. Shared text uses `https://seasonly.app/i/{code}?s={season}`, set by `INVITE_WEB_BASE` in `src/domain/referral/referral.ts`. `seasonly.app` is a placeholder domain we don't own yet; it will be registered along with the landing page (roadmap v1.1).
 
 **Checks:**
 

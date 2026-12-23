@@ -28,7 +28,8 @@ src/
 - One use case per user intent, e.g. `submitQuiz`, `completeOnboarding`, `recordReferral`, `shareResult`,
   `resetProgress`.
 - Declares **ports**, the TypeScript interfaces for what it needs from the outside world: `KeyValueStore`,
-  `ResultRepository`, `IdGenerator`, `Clock`, `Sharer`, `AnalyticsTracker`.
+  `ProgressRepository`, `ResultRepository`, `UserIdentity`, `Clock`, `Sharer`, `AnalyticsTracker` (bundled as
+  `AppServices`).
 - Depends only on `domain`. It never imports an adapter. Adapters are injected.
 - Unit-tested against in-memory fakes of the ports.
 
@@ -45,13 +46,14 @@ src/
 
 ```
 ui/
-├── theme/       Design tokens (colors, spacing, radii, typography, shadows) + ThemeProvider/useTheme
-├── atoms/       Smallest building blocks: Text, Button, Swatch, Icon, Spacer
-├── molecules/   Small groups of atoms: SwatchGrid, OptionRow, ProgressBar, PlanCard
-├── organisms/   Self-contained sections: QuizQuestionCard, ResultHero, ShareCard, InvitePanel
-├── templates/   Page layouts without data: ScreenTemplate (safe area + scroll + footer CTA)
-├── screens/     Templates + use-case calls: HomeScreen, QuizScreen, ResultScreen, ...
-└── hooks/       UI hooks that call application use cases (useQuiz, useShareResult)
+├── theme/       Design tokens (colors, spacing, radii, typography, shadows, sizes). One static theme.
+├── atoms/       Smallest building blocks: Text, Button, TextButton, Card, Swatch, Offscreen
+├── molecules/   Small groups of atoms: SwatchGrid, OptionRow, ProgressBar, StepRow, Section
+├── organisms/   Self-contained sections: QuizQuestionCard, ShareCard, ShareActions
+├── templates/   Page layouts without data: ScreenTemplate (safe area + scroll + header), LoadingTemplate
+├── screens/     Templates + use-case calls: HomeScreen, QuizScreen, ResultScreen, ... and RootLayout
+├── hooks/       UI hooks that call application use cases (useShareResult)
+└── providers/   AppProvider: session state + use cases, adapters from the composition root
 ```
 
 - Components only use theme tokens. No hard-coded colors, spacing or font sizes outside `ui/theme`.
@@ -71,7 +73,10 @@ import { ResultScreen } from '../ui/screens/ResultScreen';
 export default ResultScreen;
 ```
 
-`src/app/_layout.tsx` mounts the providers (theme, services/composition root) and the `Stack`.
+`src/app/_layout.tsx` re-exports `ui/screens/RootLayout`, which mounts the providers and the `Stack`.
+
+There is no `ThemeProvider` yet: v1 has one static theme, so components import tokens from `ui/theme` directly.
+Add a provider only when runtime theming (e.g. dark mode) is scoped.
 
 ## The dependency rule
 
@@ -91,54 +96,64 @@ infrastructure ──────────┘  (implements application ports,
 | `ui`             | `domain`, `application`, RN, Expo UI modules     | `infrastructure` (except via root) |
 | `app`            | `ui`, `expo-router`                              | anything else                      |
 
-The refactor PR should enforce this with an ESLint `no-restricted-imports` override per folder, so CI catches
-violations.
+`eslint.config.js` enforces this with a `no-restricted-imports` override per folder, so `npm run lint` (and CI)
+fails on a violation.
 
-## Target folder map (next refactor PR)
+## Folder map (refactor PR, AIN-19)
 
-Current → target. The refactor is behaviour-preserving, so existing tests must pass unchanged apart from import paths.
+Before → after. The refactor is behaviour-preserving: the core-loop test passes unchanged apart from import paths.
+Firebase and the paywall are still in place here; the next PR (AIN-20) removes them.
 
-| Current                            | Target                                                                                          |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/lib/scoring.ts`               | `src/domain/quiz/{questions,scoring}.ts`                                                        |
-| `src/lib/seasons.ts`               | `src/domain/season/seasons.ts`                                                                  |
-| `src/lib/referral.ts`              | `src/domain/referral/referral.ts` (pure link/code rules)                                        |
-| `src/lib/share.ts`                 | port `src/application/ports/Sharer.ts` + adapter `src/infrastructure/sharing/`                  |
-| `src/services/types.ts`            | `src/application/ports/*.ts` (one port per file)                                                |
-| `src/services/local.ts`            | `src/infrastructure/storage/AsyncStorageStore.ts`, `infrastructure/analytics/LocalAnalytics.ts` |
-| `src/services/analytics-events.ts` | `src/application/analytics/events.ts` (event names + payload types)                             |
-| `src/services/firebase.ts`         | **removed** (Firebase out of v1, see dependencies.md)                                           |
-| `src/services/index.ts`            | `src/infrastructure/composition.ts` (composition root)                                          |
-| `src/state/AppState.tsx`           | use cases in `src/application/usecases/` + `src/ui/providers/AppProvider.tsx`                   |
-| `src/ui/theme.ts`                  | `src/ui/theme/{tokens,ThemeProvider}.ts(x)`                                                     |
-| `src/ui/components.tsx`            | `src/ui/atoms/Button.tsx`, `src/ui/molecules/SwatchGrid.tsx`, `src/ui/atoms/Card.tsx`           |
-| `src/ui/ShareCard.tsx`             | `src/ui/organisms/ShareCard.tsx`                                                                |
-| `src/ui/useShareActions.ts`        | `src/ui/hooks/useShareResult.ts` (calls `shareResult` use case)                                 |
-| `src/app/*.tsx` (screen bodies)    | `src/ui/screens/*Screen.tsx`, with `src/app/*.tsx` reduced to thin route files                  |
-| `src/app/paywall.tsx`              | **removed** (paywall out of v1)                                                                 |
+| Before                             | After                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/scoring.ts`               | `src/domain/season/seasonId.ts`, `src/domain/quiz/{questions,scoring}.ts`, `src/domain/quiz/result.ts` (`createResultRecord`)                     |
+| `src/lib/seasons.ts`               | `src/domain/season/seasons.ts`                                                                                                                    |
+| `src/lib/referral.ts`              | `src/domain/referral/referral.ts` (codes, links, share text) + `src/infrastructure/linking/deepLinks.ts` (`buildInviteLink`, uses `expo-linking`) |
+| `src/lib/share.ts`                 | port `src/application/ports/Sharer.ts` + adapter `src/infrastructure/sharing/ExpoSharer.ts`                                                       |
+| `src/services/types.ts`            | `src/application/ports/*.ts` (one port per file) + `src/domain/progress/progress.ts`                                                              |
+| `src/services/local.ts`            | `src/infrastructure/{storage/LocalResultRepository,identity/LocalIdentity,analytics/LocalAnalytics}.ts`                                           |
+| `src/services/analytics-events.ts` | `src/application/analytics/events.ts` (event names + payload types)                                                                               |
+| `src/services/firebase.ts`         | `src/infrastructure/firebase/FirebaseServices.ts` (removed in AIN-20)                                                                             |
+| `src/services/index.ts`            | `src/infrastructure/composition.ts` (composition root)                                                                                            |
+| `src/state/AppState.tsx`           | use cases in `src/application/usecases/` + `src/ui/providers/AppProvider.tsx` + `src/infrastructure/storage/KeyValueProgressRepository.ts`        |
+| `src/ui/theme.ts`                  | `src/ui/theme/tokens.ts`                                                                                                                          |
+| `src/ui/components.tsx`            | `src/ui/atoms/{Button,Card}.tsx`, `src/ui/molecules/SwatchGrid.tsx`                                                                               |
+| `src/ui/ShareCard.tsx`             | `src/ui/organisms/ShareCard.tsx`                                                                                                                  |
+| `src/ui/useShareActions.ts`        | `src/ui/hooks/useShareResult.ts` (calls the `shareResult` / `inviteFriend` use cases)                                                             |
+| `src/app/*.tsx` (screen bodies)    | `src/ui/screens/*Screen.tsx`; `src/app/*.tsx` are 3-line route files                                                                              |
+| `src/app/paywall.tsx`              | `src/ui/screens/PaywallScreen.tsx` + `joinWaitlist` use case (removed in AIN-20)                                                                  |
 
-Final target tree:
+Tree:
 
 ```
 src/
 ├── domain/
-│   ├── quiz/          questions.ts, scoring.ts, scoring.test.ts
-│   ├── season/        seasons.ts
-│   └── referral/      referral.ts, referral.test.ts
+│   ├── quiz/          questions.ts, scoring.ts, result.ts, scoring.test.ts
+│   ├── season/        seasonId.ts, seasons.ts
+│   ├── referral/      referral.ts, referral.test.ts
+│   └── progress/      progress.ts
 ├── application/
-│   ├── ports/         KeyValueStore.ts, IdGenerator.ts, Clock.ts, Sharer.ts, AnalyticsTracker.ts
+│   ├── ports/         KeyValueStore.ts, ProgressRepository.ts, ResultRepository.ts, UserIdentity.ts, Clock.ts,
+│   │                  Sharer.ts, AnalyticsTracker.ts, AppServices.ts
 │   ├── analytics/     events.ts
-│   └── usecases/      submitQuiz.ts, completeOnboarding.ts, recordReferral.ts, shareResult.ts, resetProgress.ts (+ tests)
+│   └── usecases/      startSession, completeOnboarding, submitQuiz, recordReferral, resetProgress, shareResult
+│                      (+ inviteFriend), joinWaitlist; fakes.ts + usecases.test.ts
 ├── infrastructure/
-│   ├── storage/       AsyncStorageStore.ts
-│   ├── ids/           ExpoCryptoIdGenerator.ts
+│   ├── storage/       AsyncStorageStore.ts, KeyValueProgressRepository.ts, LocalResultRepository.ts
+│   ├── identity/      LocalIdentity.ts
+│   ├── clock/         SystemClock.ts
 │   ├── sharing/       ExpoSharer.ts
+│   ├── linking/       deepLinks.ts
 │   ├── analytics/     LocalAnalytics.ts
+│   ├── firebase/      FirebaseServices.ts (removed in AIN-20)
 │   └── composition.ts
 ├── ui/
 │   ├── theme/  atoms/  molecules/  organisms/  templates/  screens/  hooks/  providers/
-└── app/               _layout.tsx, index.tsx, onboarding.tsx, quiz.tsx, result.tsx, invite.tsx, home.tsx
+└── app/               _layout.tsx, index.tsx, onboarding.tsx, quiz.tsx, result.tsx, invite.tsx, home.tsx, paywall.tsx
 ```
+
+`src/domain/quiz/scoring.ts` keeps `.ts` extensions on its relative imports so `npm run check:scoring` can run it
+directly in Node (type stripping); Metro and `tsc` accept both forms.
 
 ## Native UI: Expo UI (SwiftUI) decision
 

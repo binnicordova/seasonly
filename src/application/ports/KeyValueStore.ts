@@ -1,0 +1,5 @@
+/** Minimal async string storage (AsyncStorage-shaped). */
+export interface KeyValueStore {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+}

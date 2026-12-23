@@ -6,8 +6,9 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import { QUESTIONS, scoreQuiz } from '../src/lib/scoring';
-import { SEASONS } from '../src/lib/seasons';
+import { QUESTIONS } from '../src/domain/quiz/questions';
+import { scoreQuiz } from '../src/domain/quiz/scoring';
+import { SEASONS } from '../src/domain/season/seasons';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -106,7 +107,7 @@ test('share falls back to RN Share text + link when image sharing is unavailable
   (Sharing.isAvailableAsync as jest.Mock).mockResolvedValueOnce(false);
   const { Share } = require('react-native');
   const shareSpy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
-  const { shareCard } = require('../src/lib/share');
+  const { shareCard } = require('../src/infrastructure/sharing/ExpoSharer');
   const out = await shareCard({ current: {} }, 'msg', 'https://seasonly.app/i/ABC');
   expect(out).toEqual({ method: 'text', opened: true, confirmed: true });
   expect(shareSpy).toHaveBeenCalledWith(expect.objectContaining({ message: 'msg', url: 'https://seasonly.app/i/ABC' }));
@@ -115,12 +116,13 @@ test('share falls back to RN Share text + link when image sharing is unavailable
 test('dismissed text share is not confirmed', async () => {
   const { Share } = require('react-native');
   jest.spyOn(Share, 'share').mockResolvedValue({ action: 'dismissedAction' });
-  const { shareText } = require('../src/lib/share');
+  const { shareText } = require('../src/infrastructure/sharing/ExpoSharer');
   expect(await shareText('msg', 'u')).toEqual({ method: 'text', opened: true, confirmed: false });
 });
 
 test('shared invite link is the https placeholder, in-app deep link stays on the app scheme', () => {
-  const { buildShareInviteLink, buildInviteLink, buildShareMessage } = require('../src/lib/referral');
+  const { buildShareInviteLink, buildShareMessage } = require('../src/domain/referral/referral');
+  const { buildInviteLink } = require('../src/infrastructure/linking/deepLinks');
   const link = buildShareInviteLink('ABCD1234', 'true-winter');
   expect(link).toBe('https://seasonly.app/i/ABCD1234?s=true-winter');
   expect(buildShareMessage('True Winter', link)).toContain(link);
