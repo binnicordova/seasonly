@@ -7,9 +7,18 @@ const k = (userId: string, name: string) => `seasonly:db:${userId}:${name}`;
 const MAX_ITEMS = 50;
 
 export function createLocalResultRepository(store: KeyValueStore): ResultRepository {
-  async function readJson<T>(key: string, fallback: T): Promise<T> {
-    const raw = await store.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+  /** Missing, unreadable, corrupt or wrongly-shaped values return `fallback` instead of throwing. */
+  async function readJson<T extends object>(key: string, fallback: T): Promise<T> {
+    try {
+      const raw = await store.getItem(key);
+      if (!raw) return fallback;
+      const data: unknown = JSON.parse(raw);
+      const sameShape = Array.isArray(fallback) === Array.isArray(data) && typeof data === 'object' && data !== null;
+      return sameShape ? (data as T) : fallback;
+    } catch (e) {
+      console.warn(`[db] could not read ${key}; using defaults`, e);
+      return fallback;
+    }
   }
 
   async function appendList(key: string, item: unknown): Promise<void> {

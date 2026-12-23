@@ -10,7 +10,16 @@ export type ViewHandle = ComponentRef<typeof View>;
 
 export function ShareCard({ season, ref }: { season: Season; ref?: Ref<ViewHandle> }) {
   return (
-    <View ref={ref} collapsable={false} style={[styles.card, { backgroundColor: season.tint }]}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={[styles.card, { backgroundColor: season.tint }]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`Share card: my colour season is ${season.name}. ${season.tagline}. Colours: ${season.best
+        .map((s) => s.name)
+        .join(', ')}.`}
+    >
       <Text variant="kicker" tone="muted">
         MY COLOUR SEASON
       </Text>

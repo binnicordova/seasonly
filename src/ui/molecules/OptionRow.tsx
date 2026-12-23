@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Text } from '../atoms/Text';
-import { borderWidth, colors, opacity, radius, space } from '../theme';
+import { borderWidth, colors, opacity, radius, sizes, space } from '../theme';
 
 /** One selectable answer. */
 export function OptionRow({
@@ -17,7 +17,9 @@ export function OptionRow({
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
       style={({ pressed }) => [styles.option, selected && styles.selected, pressed && { opacity: opacity.pressedSoft }]}
     >
@@ -36,6 +38,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingVertical: space.option,
     paddingHorizontal: space.md,
+    minHeight: sizes.minTouch,
+    justifyContent: 'center',
   },
   selected: { borderColor: colors.primary },
 });
