@@ -27,13 +27,18 @@ Category **Lifestyle**, tags (optional), contact email `llaapp.solutions@gmail.c
 
 ## 5. Main store listing (Grow users → Store presence → Main store listing)
 
-Paste name, short description and full description from `listing.md`. Upload the 512 icon, the 1024×500 feature graphic and the phone screenshots. **Save**.
+1. Paste name, short description and full description from `listing.md`.
+2. **App icon** → upload `store/graphics/icon-512.png`.
+3. **Feature graphic** → upload `store/graphics/feature-graphic-1024x500.png`.
+4. **Phone screenshots** → upload `store/graphics/screenshots/phone-01.png` to `phone-05.png` in this order: onboarding, quiz, result, palette, share card. If they land out of order, drag them back into place.
+5. Leave tablet and Chromebook screenshots empty; they're optional for this phone-first app.
+6. **Save**.
 
 ## 6A. Production release (no closed-test requirement)
 
 1. **Test and release → Production → Countries/regions** → **Add countries/regions** → select all (or your choice) → **Save**.
 2. **Production → Create new release**. If asked about **Play App Signing**, keep **"Let Google manage and protect your app signing key"** (recommended) → Continue.
-3. Upload the `.aab`. Release name auto-fills (`2 (1.0.0)`). Release notes: `First release of Seasonly.`
+3. Upload the `.aab`. The release name fills in as `<versionCode> (1.0.0)`, for example `4 (1.0.0)`. Release notes: `First release of Seasonly.`
 4. **Next** → fix any errors shown → **Save** → **Go to Publishing overview** → **Send changes for review**.
 
 ## 6B. Closed test first (personal accounts)
