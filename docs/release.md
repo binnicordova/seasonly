@@ -26,11 +26,48 @@ Don't use OTA updates to add behaviour that store review would need to approve (
 ## Automated OTA (GitHub Actions, `.github/workflows/eas-update.yml`)
 
 - **Merge to `main`** → `eas update --channel preview` (Android). QA tests it on the preview APK.
-- **Push a tag `v*`** (for example `git tag v1.0.1 && git push origin v1.0.1`) → `eas update --channel production`.
+- **Push a tag `v*`** (for example `git tag v1.0.1 && git push origin v1.0.1`) → `eas update --channel production`. Before publishing, the job checks that a finished production build has the same runtime (fingerprint) as the tagged commit. If none does, or if the fingerprint or the EAS query fails, the job fails without publishing. GitHub runs the workflow file from the tagged commit, so a tag on a branch cut before this guard existed needs the guarded `eas-update.yml` first (see the next section, step 2).
 - Needs the repository secret **`EXPO_TOKEN`**. Without it the workflow is skipped with a warning.
   Founder step: expo.dev → Account settings → **Access tokens → Create token** (`github-actions-seasonly`), then GitHub → `binnicordova/seasonly` → Settings → Secrets and variables → Actions → **New repository secret** `EXPO_TOKEN`.
 
 Rollback: `eas update:republish --group <previous-group-id>` on the same channel, or `eas update:rollback`.
+
+## When `main` is ahead of the live binary
+
+Once a native change merges to `main`, `main` has a new fingerprint. Updates published from `main` then only reach the **next** store build, not the binary users already have. To ship a JS-only fix to the live binary in the meantime, publish from a release branch cut at the commit that binary was built from:
+
+```sh
+# 1. Find the live binary's commit and runtime by the version code that is live on Google Play
+#    (Play Console → Test and release → Production → Releases). Don't just take the latest finished
+#    build: once a newer build is finished but still in review, that build is not the live one.
+LIVE_VERSION_CODE=4
+read LIVE_COMMIT LIVE_RUNTIME < <(HOME=/Users/binnicordova NODE_USE_ENV_PROXY=1 eas build:list -p android --build-profile production --status finished --limit 20 --json --non-interactive \
+  | jq -er --arg vc "$LIVE_VERSION_CODE" 'first(.[] | select(.appBuildVersion == $vc)) | "\(.gitCommitHash) \(.runtime.version)"')
+[ -n "$LIVE_RUNTIME" ] && echo "versionCode $LIVE_VERSION_CODE: commit $LIVE_COMMIT, runtime $LIVE_RUNTIME" \
+  || echo "STOP: no finished production build has versionCode $LIVE_VERSION_CODE"
+# 2. Branch from that commit (if release/1.0 already exists: git switch release/1.0 && git pull, then cherry-pick).
+#    Tag pushes run the workflow file *from the tagged commit*, and the live binary's commit may predate the
+#    runtime guard in eas-update.yml, so bring the guarded workflow over from main first. .github/ and docs/
+#    are not fingerprint sources, so this doesn't change the runtime.
+git fetch origin main
+git switch -c release/1.0 "$LIVE_COMMIT"
+git checkout origin/main -- .github/workflows/eas-update.yml
+grep -q 'Check a production build exists for this runtime' .github/workflows/eas-update.yml || echo "STOP: workflow has no runtime guard"
+git commit -m "ci: production OTA runtime guard on release/1.0"
+#    Then cherry-pick JS-only fixes (no app.json, package or native changes).
+git cherry-pick <js-fix-sha>
+# 3. The fingerprint must still equal the live runtime. On STOP, drop the native change; don't tag.
+NOW_RUNTIME=$(HOME=/Users/binnicordova NODE_USE_ENV_PROXY=1 npx expo-updates fingerprint:generate --platform android | jq -er .hash)
+if [ -n "$NOW_RUNTIME" ] && [ "$NOW_RUNTIME" = "$LIVE_RUNTIME" ]; then echo "OK: runtime $NOW_RUNTIME matches the live binary"
+else echo "STOP: runtime '$NOW_RUNTIME' is not the live runtime '$LIVE_RUNTIME'"; false; fi
+# 4. Push the branch, then tag on it. The tag workflow checks the runtime again, then publishes to production.
+git push origin release/1.0
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+Make the same fix on `main` too, so the next binary includes it.
+
+**Current state (2026-12-24):** the production binary, Android build `4` (1.0.0, in Google Play review), was built from `009e2d6` with runtime `f63c112499512321fd3fdd5b34f1f886ce99e1c5`. PR #12 (`df6d7be`, unused permissions blocked) changed `main`'s runtime to `28770b6e2c0852fe981e6ce522812536c5cfadbf`. Production OTA fixes for 1.0.0 therefore go through `release/1.0`. Updates from `main` reach users after build 5 ships.
 
 ## New store build (native changes)
 
