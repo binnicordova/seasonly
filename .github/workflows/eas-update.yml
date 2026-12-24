@@ -54,13 +54,20 @@ jobs:
 
       # A production update only reaches phones whose binary has the same fingerprint.
       # Fail loudly instead of publishing an update that no installed build can receive.
+      # `shell: bash` adds `-o pipefail` (the default is `bash -e`), so a failing
+      # fingerprint or eas command fails the step instead of feeding jq empty input.
       - name: Check a production build exists for this runtime
         if: env.EXPO_TOKEN != '' && env.CHANNEL == 'production'
+        shell: bash
         run: |
-          RUNTIME=$(npx expo-updates fingerprint:generate --platform android | jq -r .hash)
+          RUNTIME=$(npx expo-updates fingerprint:generate --platform android | jq -er .hash)
+          if ! [[ "$RUNTIME" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not compute the Android fingerprint (got '$RUNTIME')."
+            exit 1
+          fi
           COUNT=$(eas build:list --platform android --build-profile production --status finished \
-            --runtime-version "$RUNTIME" --limit 1 --json --non-interactive | jq length)
-          if [ "$COUNT" = "0" ]; then
+            --runtime-version "$RUNTIME" --limit 1 --json --non-interactive | jq -e length)
+          if ! [[ "$COUNT" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::No finished production build has runtime $RUNTIME, so this update would reach nobody. Ship a new store build first, or tag from the release branch of the live binary (docs/release.md)."
             exit 1
           fi
