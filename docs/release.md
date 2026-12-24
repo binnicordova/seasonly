@@ -26,11 +26,33 @@ Don't use OTA updates to add behaviour that store review would need to approve (
 ## Automated OTA (GitHub Actions, `.github/workflows/eas-update.yml`)
 
 - **Merge to `main`** → `eas update --channel preview` (Android). QA tests it on the preview APK.
-- **Push a tag `v*`** (for example `git tag v1.0.1 && git push origin v1.0.1`) → `eas update --channel production`.
+- **Push a tag `v*`** (for example `git tag v1.0.1 && git push origin v1.0.1`) → `eas update --channel production`. Before publishing, the job checks that a finished production build has the same runtime (fingerprint) as the tagged commit. If none does, the job fails, because the update would reach nobody.
 - Needs the repository secret **`EXPO_TOKEN`**. Without it the workflow is skipped with a warning.
   Founder step: expo.dev → Account settings → **Access tokens → Create token** (`github-actions-seasonly`), then GitHub → `binnicordova/seasonly` → Settings → Secrets and variables → Actions → **New repository secret** `EXPO_TOKEN`.
 
 Rollback: `eas update:republish --group <previous-group-id>` on the same channel, or `eas update:rollback`.
+
+## When `main` is ahead of the live binary
+
+Once a native change merges to `main`, `main` has a new fingerprint. Updates published from `main` then only reach the **next** store build, not the binary users already have. To ship a JS-only fix to the live binary in the meantime, publish from a release branch cut at the commit that binary was built from:
+
+```sh
+# 1. Find the live production build's commit and runtime
+HOME=/Users/binnicordova NODE_USE_ENV_PROXY=1 eas build:list -p android --build-profile production --status finished --limit 1 --json --non-interactive \
+  | jq -r '.[0] | "\(.gitCommitHash) \(.runtime.version)"'
+# 2. Branch from that commit and cherry-pick JS-only fixes (no app.json, package or native changes)
+git switch -c release/1.0 <gitCommitHash>
+git cherry-pick <js-fix-sha>
+# 3. The fingerprint must still equal the live runtime
+HOME=/Users/binnicordova NODE_USE_ENV_PROXY=1 npx expo-updates fingerprint:generate --platform android | jq -r .hash
+# 4. Push the branch, then tag on it. The tag workflow publishes to production.
+git push origin release/1.0
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+Make the same fix on `main` too, so the next binary includes it.
+
+**Current state (2026-12-24):** the production binary, Android build `4` (1.0.0, in Google Play review), was built from `009e2d6` with runtime `f63c112499512321fd3fdd5b34f1f886ce99e1c5`. PR #12 (`df6d7be`, unused permissions blocked) changed `main`'s runtime to `28770b6e2c0852fe981e6ce522812536c5cfadbf`. Production OTA fixes for 1.0.0 therefore go through `release/1.0`. Updates from `main` reach users after build 5 ships.
 
 ## New store build (native changes)
 

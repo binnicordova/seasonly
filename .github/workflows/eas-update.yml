@@ -52,6 +52,20 @@ jobs:
         if: env.EXPO_TOKEN != ''
         run: npm test -- --ci
 
+      # A production update only reaches phones whose binary has the same fingerprint.
+      # Fail loudly instead of publishing an update that no installed build can receive.
+      - name: Check a production build exists for this runtime
+        if: env.EXPO_TOKEN != '' && env.CHANNEL == 'production'
+        run: |
+          RUNTIME=$(npx expo-updates fingerprint:generate --platform android | jq -r .hash)
+          COUNT=$(eas build:list --platform android --build-profile production --status finished \
+            --runtime-version "$RUNTIME" --limit 1 --json --non-interactive | jq length)
+          if [ "$COUNT" = "0" ]; then
+            echo "::error::No finished production build has runtime $RUNTIME, so this update would reach nobody. Ship a new store build first, or tag from the release branch of the live binary (docs/release.md)."
+            exit 1
+          fi
+          echo "Runtime $RUNTIME matches a finished production build."
+
       - name: Publish update
         if: env.EXPO_TOKEN != ''
         run: |
