@@ -18,12 +18,12 @@ Read [`docs/architecture.md`](docs/architecture.md) for the code layout and
 
 ### Required approvals
 
-| PR touches                               | Required verdicts        |
-| ---------------------------------------- | ------------------------ |
-| Anything                                 | Code Reviewer            |
-| UI (screens, components, theme, tokens)  | Code Reviewer + Designer |
-| Purchases, saving or app start           | Code Reviewer + QA       |
-| Share, invite or deep-link flows         | Code Reviewer + Growth   |
+| PR touches                              | Required verdicts        |
+| --------------------------------------- | ------------------------ |
+| Anything                                | Code Reviewer            |
+| UI (screens, components, theme, tokens) | Code Reviewer + Designer |
+| Purchases, saving or app start          | Code Reviewer + QA       |
+| Share, invite or deep-link flows        | Code Reviewer + Growth   |
 
 A PR can need several rows. For example, a new share screen needs Code Reviewer, Designer and Growth.
 
