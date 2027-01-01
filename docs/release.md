@@ -95,7 +95,7 @@ so the template's default `block_hosts` are enough:
 
 ```sh
 gh workflow run agent-testers.yml -R binnicordova/ainohuman-testers \
-  -f source_repo=binnicordova/seasonly -f ref=<release branch or full SHA> \
+  -f source_repo=binnicordova/seasonly -f app_dir=. -f ref=<release branch or full SHA> \
   -f app_id=com.appbuilding.seasonly -f brief=briefs/seasonly.md \
   -f android_personas=malik,grace,anna,lucia,kenji,felipe -f ios_personas=none
 gh run list -R binnicordova/ainohuman-testers -w agent-testers.yml -L 1   # run id and status
