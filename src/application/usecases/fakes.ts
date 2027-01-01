@@ -54,6 +54,16 @@ export function createFakeServices(opts: { userId?: string | null; share?: Share
         return { ...outcome, method: 'text' };
       },
     },
+    commerce: {
+      purchasesOpen: false,
+      listProducts: async () => [],
+      purchase: async () => ({ status: 'unavailable' }),
+      restore: async () => [],
+      finish: async () => undefined,
+      onPurchaseUpdate: () => () => undefined,
+    },
+    flags: { get: () => false },
+    storage: { getItem: async () => null, setItem: async () => undefined },
   };
   return { services, events, writes, shares, saved: () => saved };
 }

@@ -28,6 +28,20 @@ export interface AnalyticsEvents {
   invite_sheet_opened: { confirmed: boolean };
   referral_open: { ref_code: string; inviter_season: string };
   retake_quiz: Record<string, never>;
+  // Monetization funnel (v1.1.0, AIN-201). Same names across apps (AIN-200). They only fire where a store exists,
+  // so Expo Go (UnavailableCommerce) never sends them.
+  offer_view: { product_id: string; placement: OfferPlacement };
+  offer_tap: { product_id: string; placement: OfferPlacement };
+  purchase_start: { product_id: string; placement: OfferPlacement };
+  purchase_success: { product_id: string; placement: OfferPlacement };
+  /** `reason`: cancelled, pending, unavailable, already_owned or the store error code (<= 40 chars). */
+  purchase_fail: { product_id: string; placement: OfferPlacement; reason: string };
+  /** Sent when a restore ran: always from the Restore button, and from app start only when something came back. */
+  restore_success: { source: RestoreSource; restored: number };
 }
+
+/** Where an offer was seen or bought. `result` = the result screen, after the free season result. */
+export type OfferPlacement = 'result' | 'home';
+export type RestoreSource = 'start' | 'button';
 
 export type EventName = keyof AnalyticsEvents;

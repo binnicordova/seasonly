@@ -41,6 +41,11 @@ src/
 - `composition.ts` (the composition root) wires the adapters into the use cases once, and the UI receives them
   through a React context provider.
 - Every module used here must be included in Expo Go (see [dependencies.md](dependencies.md)).
+  The one exception is `expo-iap` (v1.1.0 purchases): `infrastructure/iap/` loads it lazily and Expo Go gets
+  `UnavailableCommerce`, so the app still runs there with offers hidden.
+- Purchases: `domain/purchases` (catalog + pure entitlement rules), `application/ports/CommerceRepo` +
+  `application/purchases/PurchaseService` (grant → save → finish), `infrastructure/iap` (expo-iap adapter). Same
+  shape as Trophy Lake's purchase module (PR #42), so fixes port one-to-one.
 
 ### `src/ui`: presentation (Atomic Design)
 
