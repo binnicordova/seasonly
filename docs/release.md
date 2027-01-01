@@ -86,6 +86,32 @@ HOME=/Users/binnicordova NODE_USE_ENV_PROXY=1 eas submit -p android --profile pr
 
 The `submit.production` profile uploads to the **production** track as a **draft**; a human publishes it in Play Console.
 
+## Release candidate: AI testers (once per version, AIN-173)
+
+Run once per version, **after feature freeze and before the store build is submitted**. Never per
+PR. Uses the shared testers repo `binnicordova/ainohuman-testers` (template
+`pierridotite/mobile-agent-testers`), 6 Android personas, no iOS. Seasonly has no remote analytics,
+so the template's default `block_hosts` are enough:
+
+```sh
+gh workflow run agent-testers.yml -R binnicordova/ainohuman-testers \
+  -f source_repo=binnicordova/seasonly -f app_dir=. -f ref=<release branch or full SHA> \
+  -f app_id=com.appbuilding.seasonly -f brief=briefs/seasonly.md \
+  -f android_personas=malik,grace,anna,lucia,kenji,felipe -f ios_personas=none
+gh run list -R binnicordova/ainohuman-testers -w agent-testers.yml -L 1   # run id and status
+```
+
+- The brief (`briefs/seasonly.md` in the testers repo) says: no sign-up, take the quiz twice with the
+  same answers (same season), open the result share sheet and close it, no purchase in v1.
+- Results are encrypted with the founder's key. The founder allowed agents to decrypt
+  (2027-01-01): in a clone of the testers repo run `bash scripts/collect.sh <run id>`, then read
+  `runs/<id>/SUMMARY.md` and the screenshots. Never open, print or copy anything under
+  `~/.mobile-agent-testers/`, and never handle the Claude sign-in.
+- Triage (QA): open the screenshots before trusting a finding. Only crashes, data loss, a broken
+  start, purchase or share, and store-policy problems block the release; fix them on the release
+  branch and re-run only the personas that hit them. Everything else goes to the next version.
+- Then one quick smoke run on the Samsung: install, launch, quiz to result, share sheet, Back.
+
 ## Store metadata
 
 Listing copy, Data safety, content rating and target audience answers live in `store/`. The privacy policy is `docs/privacy/index.html`, served by GitHub Pages at https://binnicordova.github.io/seasonly/privacy/.

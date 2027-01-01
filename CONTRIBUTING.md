@@ -18,14 +18,19 @@ Read [`docs/architecture.md`](docs/architecture.md) for the code layout and
 
 ### Required approvals
 
-| PR touches                               | Required verdicts        |
-| ---------------------------------------- | ------------------------ |
-| Anything                                 | Code Reviewer            |
-| UI (screens, components, theme, tokens)  | Code Reviewer + Designer |
-| A testable feature (user-visible change) | Code Reviewer + QA       |
-| Share, invite or deep-link flows         | Code Reviewer + Growth   |
+| PR touches                              | Required verdicts        |
+| --------------------------------------- | ------------------------ |
+| Anything                                | Code Reviewer            |
+| UI (screens, components, theme, tokens) | Code Reviewer + Designer |
+| Purchases, saving or app start          | Code Reviewer + QA       |
+| Share, invite or deep-link flows        | Code Reviewer + Growth   |
 
-A PR can need several rows. For example, a new share screen needs Code Reviewer, Designer, QA and Growth.
+A PR can need several rows. For example, a new share screen needs Code Reviewer, Designer and Growth.
+
+**Lean testing:** per PR, CI plus a review focused on real bugs (crash, data loss, broken purchase,
+store-policy risk). No manual device pass per PR unless it touches purchases, saving or app start.
+Device testing happens once per version at the release candidate (`docs/release.md`, "Release
+candidate: AI testers"). Polish findings go to the next version.
 
 ### Approvals are verdict comments
 
