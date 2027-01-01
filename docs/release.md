@@ -103,9 +103,10 @@ gh run list -R binnicordova/ainohuman-testers -w agent-testers.yml -L 1   # run 
 
 - The brief (`briefs/seasonly.md` in the testers repo) says: no sign-up, take the quiz twice with the
   same answers (same season), open the result share sheet and close it, no purchase in v1.
-- Results are encrypted with the founder's key. Agents never open `~/.mobile-agent-testers/` or
-  handle the key or the Claude sign-in. The founder decrypts in their own terminal with
-  `bash scripts/collect.sh <run id>`; QA then reads `runs/<id>/SUMMARY.md` and the screenshots.
+- Results are encrypted with the founder's key. The founder allowed agents to decrypt
+  (2027-01-01): in a clone of the testers repo run `bash scripts/collect.sh <run id>`, then read
+  `runs/<id>/SUMMARY.md` and the screenshots. Never open, print or copy anything under
+  `~/.mobile-agent-testers/`, and never handle the Claude sign-in.
 - Triage (QA): open the screenshots before trusting a finding. Only crashes, data loss, a broken
   start, purchase or share, and store-policy problems block the release; fix them on the release
   branch and re-run only the personas that hit them. Everything else goes to the next version.
