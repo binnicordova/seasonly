@@ -1,34 +1,33 @@
-# Seasonly mark: a fanned paint-chip deck (four chips = four seasons) on a riveted pivot.
-CHIPS=[('#2F4B66',-39),('#8A3442',-13),('#E9A23B',13),('#FFFBF7',39)]
-def fan(cx,cy,s,mono=None):
-    w,h,r=150*s,330*s,30*s
-    px,py=cx,cy+165*s
-    o=[]
-    for col,a in CHIPS:
-        c=mono or col
-        x=px-w/2; y=py-h
-        if not mono:
-            o.append(f'<rect transform="rotate({a} {px} {py})" x="{x+4*s}" y="{y+8*s}" width="{w}" height="{h}" rx="{r}" fill="#3a1a12" opacity=".18"/>')
-        o.append(f'<rect transform="rotate({a} {px} {py})" x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{c}"/>')
-        if mono:
-            o.append(f'<rect transform="rotate({a} {px} {py})" x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="none" stroke="#000" stroke-width="{14*s}" style="mix-blend-mode:normal" opacity="0"/>')
-    rivet='#D9624F' if not mono else '#000'
-    o.append(f'<circle cx="{px}" cy="{py-42*s}" r="{22*s}" fill="{rivet if not mono else "none"}"/>')
-    return ''.join(o)
-def svg(n,bg,body):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{n}" height="{n}" viewBox="0 0 {n} {n}">'+(f'<rect width="{n}" height="{n}" fill="{bg}"/>' if bg else '')+body+'</svg>'
-import sys
-open('icon.svg','w').write(svg(1024,'#D9624F',fan(512,455,1.55)))
-open('fg.svg','w').write(svg(1024,None,fan(512,462,1.08)))
-open('bg.svg','w').write(svg(1024,'#D9624F',''))
-open('fg.svg','w').write(svg(1024,None,fan(512,462,1.0)))
-open('splash.svg','w').write(svg(1024,None,fan(512,455,1.55)))
-# monochrome: black chips with white gap strokes (white later keyed to transparent)
-def mono(cx,cy,s):
-    w,h,r=150*s,330*s,30*s; px,py=cx,cy+165*s; o=[]
-    for _,a in CHIPS:
-        o.append(f'<rect transform="rotate({a} {px} {py})" x="{px-w/2}" y="{py-h}" width="{w}" height="{h}" rx="{r}" fill="#000" stroke="#fff" stroke-width="{18*s}" paint-order="stroke"/>')
-    o.append(f'<circle cx="{px}" cy="{py-42*s}" r="{22*s}" fill="#fff"/>')
-    return ''.join(o)
-open('mono.svg','w').write(svg(1024,'#fff',mono(512,462,1.0)))
-open('fav.svg','w').write(svg(1024,'#D9624F',fan(512,440,1.8)))
+"""Seasonly mark v2 (AIN-220): four leaf-cut colour chips, one per season family.
+Run `python3 mark.py` in this folder; it writes the SVG masters. Render with logo-design's render_png.py."""
+SP, SU, AU, WI = "#8DBE4F", "#E88BA3", "#D9624F", "#2F4B6B"   # spring, summer, autumn, winter
+CREAM = "#FFF7EC"
+S, G, BIG, SMALL = 300, 40, 230, 26
+
+def leaf(x, y, flip, col):
+    tl, tr, br, bl = (SMALL, BIG, SMALL, BIG) if flip else (BIG, SMALL, BIG, SMALL)
+    s = S
+    return (f'<path fill="{col}" d="M{x+tl},{y} H{x+s-tr} A{tr},{tr} 0 0 1 {x+s},{y+tr} V{y+s-br} '
+            f'A{br},{br} 0 0 1 {x+s-br},{y+s} H{x+bl} A{bl},{bl} 0 0 1 {x},{y+s-bl} V{y+tl} A{tl},{tl} 0 0 1 {x+tl},{y}Z"/>')
+
+def mark(cols, scale=1.0):
+    x0 = (1024 - (2 * S + G)) / 2
+    x1 = x0 + S + G
+    body = leaf(x0, x0, False, cols[0]) + leaf(x1, x0, True, cols[1]) + leaf(x0, x1, True, cols[2]) + leaf(x1, x1, False, cols[3])
+    return f'<g transform="translate(512 512) scale({scale}) translate(-512 -512)">{body}</g>'
+
+def svg(body, bg=None):
+    r = f'<rect width="1024" height="1024" fill="{bg}"/>' if bg else ''
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">{r}{body}</svg>'
+
+COLS = [SP, SU, WI, AU]
+files = {
+    'logo.svg': svg(mark(COLS)),
+    'icon.svg': svg(mark(COLS, 1.15), CREAM),
+    'android-icon-foreground.svg': svg(mark(COLS, 0.78)),
+    'android-icon-background.svg': svg('', CREAM),
+    'android-icon-monochrome.svg': svg(mark(["#000"] * 4, 0.78)),
+    'splash-icon.svg': svg(mark(COLS, 0.8)),
+}
+for n, c in files.items():
+    open(n, 'w').write(c)
