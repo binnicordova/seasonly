@@ -4,9 +4,7 @@
   "themeId": "warm-editorial",
   "fontId": "template-default",
   "connectedCanvas": true,
-  "locales": [
-    "en"
-  ],
+  "locales": ["en"],
   "locale": "en",
   "device": "feature-graphic",
   "orientation": "portrait",
