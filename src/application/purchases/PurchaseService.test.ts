@@ -92,6 +92,12 @@ describe('PurchaseService', () => {
       transaction_id: 'GPA.1',
       is_restore: false,
     });
+    expect(analytics.logEvent).toHaveBeenCalledWith('purchase', {
+      product_id: SKU,
+      currency: 'USD',
+      value: 4.99,
+      transaction_id: 'GPA.1',
+    });
   });
 
   it.each<[PurchaseOutcome, string]>([

@@ -46,6 +46,9 @@ src/
 - Purchases: `domain/purchases` (catalog + pure entitlement rules), `application/ports/CommerceRepo` +
   `application/purchases/PurchaseService` (grant → save → finish), `infrastructure/iap` (expo-iap adapter). Same
   shape as Trophy Lake's purchase module (PR #42), so fixes port one-to-one.
+- Seasonly Extras (v1.1.0, the first paid extra): `domain/extras` (18-colour extended palette, automatic-sheet rules),
+  `application/extras/OfferSheetService` (saved sheet state), `ui/hooks/useExtras` (buy / restore / offer_view) and
+  `ui/organisms/Extras*` (the card on "My palette", the bottom sheet, HD card and wallpaper exports).
 
 ### `src/ui`: presentation (Atomic Design)
 
