@@ -1,25 +1,32 @@
 import { Platform, Share } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import type { CaptureTarget, Sharer, ShareOutcome } from '../../application/ports/Sharer';
+import type { CaptureOptions, CaptureTarget, Sharer, ShareOutcome } from '../../application/ports/Sharer';
 
 /**
  * Captures the share card as a PNG and opens the native share sheet.
  * Falls back to RN Share (text + link) when image sharing is unavailable
  * (e.g. web) or capture fails.
  */
-export async function shareCard(cardRef: CaptureTarget, message: string, url: string): Promise<ShareOutcome> {
+export async function shareCard(
+  cardRef: CaptureTarget,
+  message: string,
+  url: string,
+  options: CaptureOptions = {},
+): Promise<ShareOutcome> {
   try {
     if (Platform.OS !== 'web' && cardRef.current && (await Sharing.isAvailableAsync())) {
       const uri = await captureRef(cardRef as Parameters<typeof captureRef>[0], {
         format: 'png',
         quality: 1,
         result: 'tmpfile',
+        ...(options.width ? { width: options.width } : {}),
+        ...(options.height ? { height: options.height } : {}),
       });
       await Sharing.shareAsync(uri, {
         mimeType: 'image/png',
         UTI: 'public.png',
-        dialogTitle: 'Share my Seasonly palette',
+        dialogTitle: options.dialogTitle ?? 'Share my Seasonly palette',
       });
       // expo-sharing cannot report whether the user shared or pressed Back.
       return { method: 'image', opened: true, confirmed: false };

@@ -18,8 +18,15 @@ export interface CaptureTarget {
   current: unknown;
 }
 
+/** Output size of the captured image in pixels (e.g. HD exports); the view's own size when left out. */
+export interface CaptureOptions {
+  width?: number;
+  height?: number;
+  dialogTitle?: string;
+}
+
 export interface Sharer {
   /** Captures `target` as an image and shares it; falls back to text + link when that isn't possible. */
-  shareImage(target: CaptureTarget, message: string, url: string): Promise<ShareOutcome>;
+  shareImage(target: CaptureTarget, message: string, url: string, options?: CaptureOptions): Promise<ShareOutcome>;
   shareText(message: string, url: string): Promise<ShareOutcome>;
 }

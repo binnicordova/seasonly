@@ -18,6 +18,8 @@ export const colors = {
   primaryText: '#FFFFFF',
   swatchBorder: 'rgba(0,0,0,0.12)',
   shadow: '#000',
+  /** Dims the screen behind a bottom sheet. */
+  scrim: 'rgba(0,0,0,0.35)',
 };
 
 export const space = { xxs: 2, xs: 4, tight: 6, sm: 8, md: 16, option: 18, ml: 20, lg: 24, xl: 32, xxl: 64 };

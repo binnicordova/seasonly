@@ -5,6 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppServices } from '../../application/ports/AppServices';
 import type { AnalyticsTracker } from '../../application/ports/AnalyticsTracker';
+import { OfferSheetService } from '../../application/extras/OfferSheetService';
 import { PurchaseService } from '../../application/purchases/PurchaseService';
 import { completeOnboarding as completeOnboardingUseCase } from '../../application/usecases/completeOnboarding';
 import { recordReferral as recordReferralUseCase } from '../../application/usecases/recordReferral';
@@ -24,6 +25,8 @@ interface AppValue extends Progress {
   userId: string | null;
   /** Real purchases (v1.1.0). Null before boot or when services failed to load. */
   purchases: PurchaseService | null;
+  /** When the automatic Extras sheet may open (v1.1.0). Null before boot. */
+  offerSheet: OfferSheetService | null;
   refCode: string | null;
   completeOnboarding(): Promise<void>;
   submitQuiz(answers: Answers, durationMs: number): Promise<QuizResultRecord>;
@@ -39,6 +42,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [baseServices, setBaseServices] = useState<AppServices | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [purchases, setPurchases] = useState<PurchaseService | null>(null);
+  const [offerSheet, setOfferSheet] = useState<OfferSheetService | null>(null);
   const progressRef = useRef(progress);
   // Intentional "latest value" ref: async actions read the newest state without re-creating callbacks.
   // eslint-disable-next-line react-hooks/refs
@@ -60,6 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Loads owned extras and restores from the store's purchase history. Never blocks the core flow.
         const service = new PurchaseService(svc);
         setPurchases(service);
+        setOfferSheet(new OfferSheetService(svc.storage));
         service.start().catch((e: unknown) => console.warn('[purchases] start failed', e));
       } catch (e) {
         // Storage failed at boot: start from a fresh session instead of hanging on the boot screen.
@@ -125,13 +130,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       services,
       userId,
       purchases,
+      offerSheet,
       refCode: userId ? refCodeFromUserId(userId) : null,
       completeOnboarding,
       submitQuiz,
       recordReferral,
       reset,
     }),
-    [progress, loaded, services, userId, purchases, completeOnboarding, submitQuiz, recordReferral, reset],
+    [progress, loaded, services, userId, purchases, offerSheet, completeOnboarding, submitQuiz, recordReferral, reset],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -60,6 +60,7 @@ export class PurchaseService {
   private queue: Promise<unknown> = Promise.resolve();
   private subscribers = new Set<() => void>();
   private unsubscribeStore: (() => void) | null = null;
+  private productList: Promise<Product[]> | null = null;
 
   constructor(private readonly deps: PurchaseDeps) {}
 
@@ -98,6 +99,23 @@ export class PurchaseService {
       void this.serial(() => this.grantAndFinish([p]));
     });
     return this.restore('start');
+  }
+
+  /** The store's products (cached; an empty or failed answer is retried next call). Empty with the flag off. */
+  products(): Promise<Product[]> {
+    if (!this.storeCallsAllowed) return Promise.resolve([]);
+    this.productList ??= this.deps.commerce.listProducts().then(
+      (list) => {
+        if (list.length === 0) this.productList = null;
+        return list;
+      },
+      (e: unknown) => {
+        this.report(e, 'iap_products');
+        this.productList = null;
+        return [];
+      },
+    );
+    return this.productList;
   }
 
   /** Funnel params shared by every offer/purchase event. */
@@ -157,13 +175,17 @@ export class PurchaseService {
       }
       if (outcome.status === 'purchased') {
         const price = priceParams(product);
+        const value = price.price_micros / 1_000_000;
+        const transaction_id = safeTransactionId(outcome.purchase.transactionId);
         this.deps.analytics.logEvent('purchase_success', {
           ...base,
           ...price,
-          value: price.price_micros / 1_000_000,
-          transaction_id: safeTransactionId(outcome.purchase.transactionId),
+          value,
+          transaction_id,
           is_restore: false,
         });
+        // The GA4 standard event, so revenue reports work without a custom mapping.
+        this.deps.analytics.logEvent('purchase', { product_id: sku, currency: price.currency, value, transaction_id });
       } else if (outcome.status === 'cancelled') this.deps.analytics.logEvent('purchase_cancel', base);
       else this.deps.analytics.logEvent('purchase_fail', { ...base, error_code: failCode(outcome) });
       return outcome;

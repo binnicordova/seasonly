@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { inviteFriend, shareResult, type ShareSource } from '../../application/usecases/shareResult';
+import { recordShare } from '../../domain/extras/offerSheet';
 import type { Season } from '../../domain/season/seasons';
 import type { ViewHandle } from '../organisms/ShareCard';
 import { useApp } from '../providers/AppProvider';
@@ -9,7 +10,7 @@ import { useApp } from '../providers/AppProvider';
  * (a cancelled or failed share sheet is just logged) and ignore taps while a sheet is open.
  */
 export function useShareResult(season: Season | null, source: ShareSource) {
-  const { services, refCode } = useApp();
+  const { services, refCode, offerSheet } = useApp();
   const cardRef = useRef<ViewHandle>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -31,7 +32,9 @@ export function useShareResult(season: Season | null, source: ShareSource) {
   const share = useCallback(async () => {
     if (!season || !services) return;
     await run('share', () => shareResult(services, { season, refCode, source, card: cardRef }), true);
-  }, [season, services, refCode, source, run]);
+    // A share is one of the two signals that the user got value (the Extras sheet may follow, never before).
+    void offerSheet?.update(recordShare);
+  }, [season, services, refCode, source, run, offerSheet]);
 
   const invite = useCallback(async () => {
     if (!services) return;

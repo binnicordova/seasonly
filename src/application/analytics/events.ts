@@ -35,12 +35,18 @@ export interface AnalyticsEvents {
   purchase_start: FunnelBase & PriceParams;
   /** The entitlement was granted. `transaction_id` is the store order id (never the purchase token). */
   purchase_success: FunnelBase & PriceParams & { value: number; transaction_id: string; is_restore: false };
+  /** GA4's standard `purchase`, sent with `purchase_success`. */
+  purchase: { product_id: string; currency: string; value: number; transaction_id: string };
   purchase_cancel: FunnelBase;
   /** `error_code`: pending, unavailable, already_owned or the store error code (<= 40 chars). */
   purchase_fail: FunnelBase & { error_code: string };
   /** A restore finished (0 allowed). From app start it's only sent when something came back. */
   restore_success: { product_id: string; app_version: string; source: RestoreSource; restored_count: number };
+  /** An owner saved an Extras image (HD palette card or wallpaper). */
+  extras_export: { season: SeasonId; kind: ExtrasExportKind; method: ShareMethod };
 }
+
+export type ExtrasExportKind = 'hd_card' | 'wallpaper';
 
 /** Where the Extras offer was seen or bought (spec placements). */
 export type OfferPlacement = 'palette_card' | 'palette_sheet' | 'locked_wallpaper' | 'locked_palette';
