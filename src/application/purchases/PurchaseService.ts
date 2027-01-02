@@ -107,6 +107,11 @@ export class PurchaseService {
 
   /** The Restore buttons and app start. */
   restore(source: RestoreSource): Promise<RestoreSummary> {
+    return this.restoreFrom(source);
+  }
+
+  /** `null` re-derives from history without logging `restore_success` (not a user restore, keeps the funnel clean). */
+  private restoreFrom(source: RestoreSource | null): Promise<RestoreSummary> {
     return this.serial(async () => {
       await this.load();
       if (!this.storeCallsAllowed) return { ok: false, granted: [] };
@@ -119,7 +124,7 @@ export class PurchaseService {
       }
       const granted = await this.grantAndFinish(history);
       // On start, log only when something came back.
-      if (source !== 'start' || granted.length > 0)
+      if (source !== null && (source !== 'start' || granted.length > 0))
         this.deps.analytics.logEvent('restore_success', {
           product_id: EXTRA_SKU,
           app_version: this.deps.appVersion,
@@ -164,7 +169,7 @@ export class PurchaseService {
       return outcome;
     }).then(async (outcome) => {
       // The store says it's owned but this device didn't know: re-derive from history.
-      if (outcome.status === 'already_owned' && !this.owns(sku)) await this.restore('offer');
+      if (outcome.status === 'already_owned' && !this.owns(sku)) await this.restoreFrom(null);
       return outcome;
     });
   }

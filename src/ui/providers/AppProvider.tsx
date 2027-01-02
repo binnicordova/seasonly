@@ -57,12 +57,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUserId(session.userId);
         setLoaded(true);
         svc.analytics.logEvent('app_open', { has_result: Boolean(session.progress.result) });
-        if (svc.commerce && svc.flags && svc.storage) {
-          // Loads owned extras and restores from the store's purchase history. Never blocks the core flow.
-          const service = new PurchaseService(svc);
-          setPurchases(service);
-          service.start().catch((e: unknown) => console.warn('[purchases] start failed', e));
-        }
+        // Loads owned extras and restores from the store's purchase history. Never blocks the core flow.
+        const service = new PurchaseService(svc);
+        setPurchases(service);
+        service.start().catch((e: unknown) => console.warn('[purchases] start failed', e));
       } catch (e) {
         // Storage failed at boot: start from a fresh session instead of hanging on the boot screen.
         console.warn('[boot] could not restore the session; starting fresh', e);
