@@ -28,6 +28,34 @@ export interface AnalyticsEvents {
   invite_sheet_opened: { confirmed: boolean };
   referral_open: { ref_code: string; inviter_season: string };
   retake_quiz: Record<string, never>;
+  // Monetization funnel (v1.1.0, AIN-201; spec: `revenue-plan` on AIN-202). They only fire where a store exists, so
+  // Expo Go (UnavailableCommerce) never sends them. No PII: never a receipt or purchase token.
+  offer_view: FunnelBase & PriceParams;
+  offer_tap: FunnelBase & { cta: 'buy' | 'close' };
+  purchase_start: FunnelBase & PriceParams;
+  /** The entitlement was granted. `transaction_id` is the store order id (never the purchase token). */
+  purchase_success: FunnelBase & PriceParams & { value: number; transaction_id: string; is_restore: false };
+  purchase_cancel: FunnelBase;
+  /** `error_code`: pending, unavailable, already_owned or the store error code (<= 40 chars). */
+  purchase_fail: FunnelBase & { error_code: string };
+  /** A restore finished (0 allowed). From app start it's only sent when something came back. */
+  restore_success: { product_id: string; app_version: string; source: RestoreSource; restored_count: number };
+}
+
+/** Where the Extras offer was seen or bought (spec placements). */
+export type OfferPlacement = 'palette_card' | 'palette_sheet' | 'locked_wallpaper' | 'locked_palette';
+export type RestoreSource = 'start' | 'offer' | 'settings';
+
+export interface FunnelBase {
+  product_id: string;
+  placement: OfferPlacement;
+  app_version: string;
+}
+
+export interface PriceParams {
+  /** Null-safe: 0 and '' when the store didn't return them. */
+  price_micros: number;
+  currency: string;
 }
 
 export type EventName = keyof AnalyticsEvents;

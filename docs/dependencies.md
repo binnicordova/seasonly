@@ -12,23 +12,24 @@ Legend: **Native** = ships native (iOS/Android) code, so it must be in Expo Go. 
 
 ## Runtime dependencies (`dependencies`)
 
-| Package                                     | Installed | Type   | Expo Go (SDK 58)  | Docs                                                                               | v1 status                   |
-| ------------------------------------------- | --------- | ------ | ----------------- | ---------------------------------------------------------------------------------- | --------------------------- |
-| `expo`                                      | ~58.1.5   | Core   | Yes (the runtime) | [expo](https://docs.expo.dev/versions/v58.0.0/sdk/expo/)                           | Keep                        |
-| `react`                                     | 19.3.0    | JS     | n/a               | n/a                                                                                | Keep                        |
-| `react-dom`                                 | 19.3.0    | JS     | n/a (web only)    | n/a                                                                                | Keep (web target)           |
-| `react-native`                              | 0.88.2    | Core   | Yes (the runtime) | n/a                                                                                | Keep                        |
-| `@react-native-async-storage/async-storage` | 2.2.0     | Native | ✅ Included       | [async-storage](https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/)         | Keep (chosen storage)       |
-| `expo-crypto`                               | ~58.0.9   | Native | ✅ Included       | [crypto](https://docs.expo.dev/versions/v58.0.0/sdk/crypto/)                       | Keep (local UUID, AIN-20)   |
-| `expo-constants`                            | ~58.0.16  | Native | ✅ Included       | [constants](https://docs.expo.dev/versions/v58.0.0/sdk/constants/)                 | Keep                        |
-| `expo-linking`                              | ~58.0.18  | Native | ✅ Included       | [linking](https://docs.expo.dev/versions/v58.0.0/sdk/linking/)                     | Keep (deep links / invites) |
-| `expo-router`                               | ~58.1.2   | Native | ✅ Included       | [router](https://docs.expo.dev/versions/v58.0.0/sdk/router/)                       | Keep                        |
-| `expo-sharing`                              | ~58.0.25  | Native | ✅ Included       | [sharing](https://docs.expo.dev/versions/v58.0.0/sdk/sharing/)                     | Keep (share card)           |
-| `expo-status-bar`                           | ~58.0.6   | Native | ✅ Included       | [status-bar](https://docs.expo.dev/versions/v58.0.0/sdk/status-bar/)               | Keep                        |
-| `expo-updates`                              | ~58.0.25  | Native | ✅ Included       | [updates](https://docs.expo.dev/versions/v58.0.0/sdk/updates/)                     | Keep (EAS Update)           |
-| `react-native-safe-area-context`            | ~5.11.1   | Native | ✅ Included       | [safe-area-context](https://docs.expo.dev/versions/v58.0.0/sdk/safe-area-context/) | Keep                        |
-| `react-native-screens`                      | ~4.31.0   | Native | ✅ Included       | [screens](https://docs.expo.dev/versions/v58.0.0/sdk/screens/)                     | Keep                        |
-| `react-native-view-shot`                    | 6.1.1     | Native | ✅ Included ⚑     | [captureRef](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/)               | Keep (flagged, see below)   |
+| Package                                     | Installed                           | Type   | Expo Go (SDK 58)      | Docs                                                                               | v1 status                                  |
+| ------------------------------------------- | ----------------------------------- | ------ | --------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------ |
+| `expo`                                      | ~58.1.5                             | Core   | Yes (the runtime)     | [expo](https://docs.expo.dev/versions/v58.0.0/sdk/expo/)                           | Keep                                       |
+| `react`                                     | 19.3.0                              | JS     | n/a                   | n/a                                                                                | Keep                                       |
+| `react-dom`                                 | 19.3.0                              | JS     | n/a (web only)        | n/a                                                                                | Keep (web target)                          |
+| `react-native`                              | 0.88.2                              | Core   | Yes (the runtime)     | n/a                                                                                | Keep                                       |
+| `@react-native-async-storage/async-storage` | 2.2.0                               | Native | ✅ Included           | [async-storage](https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/)         | Keep (chosen storage)                      |
+| `expo-crypto`                               | ~58.0.9                             | Native | ✅ Included           | [crypto](https://docs.expo.dev/versions/v58.0.0/sdk/crypto/)                       | Keep (local UUID, AIN-20)                  |
+| `expo-constants`                            | ~58.0.16                            | Native | ✅ Included           | [constants](https://docs.expo.dev/versions/v58.0.0/sdk/constants/)                 | Keep                                       |
+| `expo-linking`                              | ~58.0.18                            | Native | ✅ Included           | [linking](https://docs.expo.dev/versions/v58.0.0/sdk/linking/)                     | Keep (deep links / invites)                |
+| `expo-router`                               | ~58.1.2                             | Native | ✅ Included           | [router](https://docs.expo.dev/versions/v58.0.0/sdk/router/)                       | Keep                                       |
+| `expo-sharing`                              | ~58.0.25                            | Native | ✅ Included           | [sharing](https://docs.expo.dev/versions/v58.0.0/sdk/sharing/)                     | Keep (share card)                          |
+| `expo-status-bar`                           | ~58.0.6                             | Native | ✅ Included           | [status-bar](https://docs.expo.dev/versions/v58.0.0/sdk/status-bar/)               | Keep                                       |
+| `expo-updates`                              | ~58.0.25                            | Native | ✅ Included           | [updates](https://docs.expo.dev/versions/v58.0.0/sdk/updates/)                     | Keep (EAS Update)                          |
+| `react-native-safe-area-context`            | ~5.11.1                             | Native | ✅ Included           | [safe-area-context](https://docs.expo.dev/versions/v58.0.0/sdk/safe-area-context/) | Keep                                       |
+| `react-native-screens`                      | ~4.31.0                             | Native | ✅ Included           | [screens](https://docs.expo.dev/versions/v58.0.0/sdk/screens/)                     | Keep                                       |
+| `react-native-view-shot`                    | 6.1.1                               | Native | ✅ Included ⚑         | [captureRef](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/)               | Keep (flagged, see below)                  |
+| `expo-iap`                                  | 6.9.0 (pinned, same as Trophy Lake) | Native | ❌ **Not in Expo Go** | [expo-iap](https://hyochan.github.io/expo-iap/)                                    | v1.1.0 real purchases (AIN-201), see below |
 
 ## Dev dependencies (`devDependencies`)
 
@@ -93,3 +94,15 @@ build of it.
 Installed versions match or are newer patch releases than the docs' recommended versions (e.g. `expo-linking`
 ~58.0.18 vs ~58.0.17, `expo-sharing` ~58.0.25 vs ~58.0.24). `npm run doctor` (in CI) is the source of truth for
 SDK compatibility.
+
+## v1.1.0: real purchases (`expo-iap`, AIN-201)
+
+`expo-iap` (Google Play Billing + StoreKit, config plugin in `app.json`) is the **first module that isn't in Expo Go**.
+It is the founder-rule default for in-app purchases; `react-native-iap` isn't needed. It is pinned to the version
+Trophy Lake ships (PR #42) so both apps share one purchase module.
+
+- `loadExpoIap()` requires it lazily and returns null in Expo Go (and on web), so the app falls back to
+  `UnavailableCommerce`: no products, every offer and Restore stay hidden, and **the core flow still runs in Expo Go**.
+- Real purchases need a development build (`eas build --profile development`) or a store build. The new native
+  module changes the runtime fingerprint, so v1.1.0 is a new store binary; OTA updates for 1.0.x binaries don't reach it.
+- Kill-switch: `purchases_enabled` in `src/infrastructure/config/featureFlags.ts`, flipped over the air with `eas update`.
