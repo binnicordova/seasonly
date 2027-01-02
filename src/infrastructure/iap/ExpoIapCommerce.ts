@@ -129,7 +129,13 @@ export class ExpoIapCommerce implements CommerceRepo {
     const products = (await this.iap.fetchProducts({ skus: [...IAP_SKUS], type: 'in-app' })) ?? [];
     return products
       .filter((p) => IAP_SKUS.includes(p.id) && typeof p.displayPrice === 'string' && p.displayPrice.length > 0)
-      .map((p) => ({ sku: p.id, title: p.title, priceLabel: p.displayPrice }));
+      .map((p) => ({
+        sku: p.id,
+        title: p.title,
+        priceLabel: p.displayPrice,
+        priceMicros: typeof p.price === 'number' && Number.isFinite(p.price) ? Math.round(p.price * 1_000_000) : null,
+        currency: p.currency || null,
+      }));
   }
 
   async purchase(sku: string): Promise<PurchaseOutcome> {

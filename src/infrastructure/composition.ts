@@ -5,6 +5,7 @@
  * (expo-iap) in store and development builds; Expo Go and web have no expo-iap module and get UnavailableCommerce,
  * so every offer stays hidden there.
  */
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import type { AppServices } from '../application/ports/AppServices';
 import type { CommerceRepo } from '../application/ports/CommerceRepo';
@@ -37,6 +38,7 @@ export function createServices(): AppServices {
     commerce: createCommerce(),
     flags: createBundledFlags(),
     storage: asyncStorageStore,
+    appVersion: Constants.expoConfig?.version ?? 'unknown',
   };
 }
 

@@ -11,10 +11,11 @@ import {
   storeCallsAllowed,
   type EntitlementSave,
 } from '../../domain/purchases/entitlements';
-import type { OfferPlacement, RestoreSource } from '../analytics/events';
+import { EXTRA_SKU } from '../../domain/purchases/catalog';
+import type { FunnelBase, OfferPlacement, PriceParams, RestoreSource } from '../analytics/events';
 import type { AnalyticsTracker } from '../ports/AnalyticsTracker';
 import type { Clock } from '../ports/Clock';
-import type { CommerceRepo, PurchaseOutcome, StorePurchase } from '../ports/CommerceRepo';
+import type { CommerceRepo, Product, PurchaseOutcome, StorePurchase } from '../ports/CommerceRepo';
 import type { FeatureFlags } from '../ports/FeatureFlags';
 import type { KeyValueStore } from '../ports/KeyValueStore';
 
@@ -26,6 +27,8 @@ export interface PurchaseDeps {
   storage: KeyValueStore;
   analytics: Pick<AnalyticsTracker, 'logEvent'>;
   clock: Clock;
+  /** The app version sent with every funnel event (`app_version`). */
+  appVersion: string;
   /** Where unexpected errors go (console in v1; a crash reporter later). */
   onError?: (error: unknown, context: { during: string }) => void;
 }
@@ -37,7 +40,19 @@ export interface RestoreSummary {
   granted: string[];
 }
 
-const failReason = (o: PurchaseOutcome) => (o.status === 'failed' ? o.reason : o.status).slice(0, 40);
+const failCode = (o: PurchaseOutcome) => (o.status === 'failed' ? o.reason : o.status).slice(0, 40);
+
+/** Analytics price params from a store product (0 and '' when the store didn't say). */
+export const priceParams = (p: Pick<Product, 'priceMicros' | 'currency'>): PriceParams => ({
+  price_micros: p.priceMicros ?? 0,
+  currency: p.currency ?? '',
+});
+
+/**
+ * Only a store order id (e.g. `GPA.1234-...`) is logged. A purchase token is long and secret-like, so anything that
+ * looks like one is dropped (the adapter falls back to the token when the store gave no order id).
+ */
+const safeTransactionId = (id: string) => (id.length <= 40 ? id : '');
 
 export class PurchaseService {
   private save: EntitlementSave = emptyEntitlements();
@@ -85,7 +100,12 @@ export class PurchaseService {
     return this.restore('start');
   }
 
-  /** The Restore button and app start. */
+  /** Funnel params shared by every offer/purchase event. */
+  funnel(sku: string, placement: OfferPlacement): FunnelBase {
+    return { product_id: sku, placement, app_version: this.deps.appVersion };
+  }
+
+  /** The Restore buttons and app start. */
   restore(source: RestoreSource): Promise<RestoreSummary> {
     return this.serial(async () => {
       await this.load();
@@ -99,19 +119,26 @@ export class PurchaseService {
       }
       const granted = await this.grantAndFinish(history);
       // On start, log only when something came back.
-      if (source === 'button' || granted.length > 0)
-        this.deps.analytics.logEvent('restore_success', { source, restored: granted.length });
+      if (source !== 'start' || granted.length > 0)
+        this.deps.analytics.logEvent('restore_success', {
+          product_id: EXTRA_SKU,
+          app_version: this.deps.appVersion,
+          source,
+          restored_count: granted.length,
+        });
       return { ok: true, granted };
     });
   }
 
   /** A buy button. Grants only a paid purchase; pending, cancelled and failed grant nothing. */
-  buy(sku: string, placement: OfferPlacement): Promise<PurchaseOutcome> {
+  buy(product: Product, placement: OfferPlacement): Promise<PurchaseOutcome> {
+    const sku = product.sku;
+    const base = this.funnel(sku, placement);
     return this.serial(async () => {
       await this.load();
       if (!this.storeCallsAllowed) return { status: 'unavailable' } as const;
       if (this.owns(sku)) return { status: 'already_owned' } as const;
-      this.deps.analytics.logEvent('purchase_start', { product_id: sku, placement });
+      this.deps.analytics.logEvent('purchase_start', { ...base, ...priceParams(product) });
       let outcome: PurchaseOutcome;
       try {
         outcome = await this.deps.commerce.purchase(sku);
@@ -123,13 +150,21 @@ export class PurchaseService {
         const granted = await this.grantAndFinish([outcome.purchase]);
         if (granted.length === 0 && !this.owns(sku)) outcome = { status: 'failed', reason: 'not_granted' };
       }
-      if (outcome.status === 'purchased')
-        this.deps.analytics.logEvent('purchase_success', { product_id: sku, placement });
-      else this.deps.analytics.logEvent('purchase_fail', { product_id: sku, placement, reason: failReason(outcome) });
+      if (outcome.status === 'purchased') {
+        const price = priceParams(product);
+        this.deps.analytics.logEvent('purchase_success', {
+          ...base,
+          ...price,
+          value: price.price_micros / 1_000_000,
+          transaction_id: safeTransactionId(outcome.purchase.transactionId),
+          is_restore: false,
+        });
+      } else if (outcome.status === 'cancelled') this.deps.analytics.logEvent('purchase_cancel', base);
+      else this.deps.analytics.logEvent('purchase_fail', { ...base, error_code: failCode(outcome) });
       return outcome;
     }).then(async (outcome) => {
       // The store says it's owned but this device didn't know: re-derive from history.
-      if (outcome.status === 'already_owned' && !this.owns(sku)) await this.restore('button');
+      if (outcome.status === 'already_owned' && !this.owns(sku)) await this.restore('offer');
       return outcome;
     });
   }

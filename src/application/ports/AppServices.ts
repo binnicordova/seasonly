@@ -23,4 +23,6 @@ export interface AppServices {
   flags: FeatureFlags;
   /** Raw on-device storage, for the saved entitlements. */
   storage: KeyValueStore;
+  /** The app version (`app.json` version), e.g. "1.1.0". */
+  appVersion: string;
 }

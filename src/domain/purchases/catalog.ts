@@ -15,10 +15,10 @@ export interface IapProductDef {
 }
 
 /**
- * PLACEHOLDER until the Monetization & Analytics Analyst's `revenue-plan` names Seasonly's first paid extra
- * (AIN-200). It stays behind the `purchases_enabled` flag, which ships off until the real product id lands.
+ * Seasonly Extras: one-time unlock of the extended palette, HD palette cards and a phone wallpaper ($4.99, set in Play
+ * Console). Spec: the `revenue-plan` on AIN-202, forwarded on AIN-201.
  */
-export const EXTRA_SKU = 'seasonly_extra_v1';
+export const EXTRA_SKU = 'seasonly_extras';
 
 export const IAP_PRODUCTS = [{ sku: EXTRA_SKU, kind: 'non_consumable' }] as const satisfies readonly IapProductDef[];
 

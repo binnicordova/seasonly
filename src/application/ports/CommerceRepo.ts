@@ -8,6 +8,10 @@ export interface Product {
   title: string;
   /** The store's own localized price string (e.g. "$2.99", "S/ 11.90"). Shown exactly as given. */
   priceLabel: string;
+  /** Price in micro-units (1,000,000 = 1 unit), for analytics only. Null when the store didn't say. */
+  priceMicros: number | null;
+  /** ISO 4217 code, e.g. "USD". Null when the store didn't say. */
+  currency: string | null;
 }
 
 /**

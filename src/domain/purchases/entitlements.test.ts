@@ -12,7 +12,7 @@ import {
 } from './entitlements';
 
 const p = (over: Partial<StorePurchase> = {}): StorePurchase => ({
-  sku: 'seasonly_extra_v1',
+  sku: 'seasonly_extras',
   transactionId: 'GPA.1',
   purchasedAt: 1,
   state: 'purchased',
@@ -21,13 +21,13 @@ const p = (over: Partial<StorePurchase> = {}): StorePurchase => ({
 });
 // A consumable for the duplicate tests (v1.1.0 sells one non-consumable extra).
 const kinds: KindOf = (sku) =>
-  sku === 'seasonly_extra_v1' ? 'non_consumable' : sku === 'coins_100' ? 'consumable' : null;
+  sku === 'seasonly_extras' ? 'non_consumable' : sku === 'coins_100' ? 'consumable' : null;
 
 describe('applyPurchase', () => {
   it('grants a paid non-consumable once and asks to finish it', () => {
     const r = applyPurchase(emptyEntitlements(), p(), 1000, kinds);
     expect(r).toMatchObject({ granted: true, finish: true, consumable: false });
-    expect(isOwned(r.save, 'seasonly_extra_v1')).toBe(true);
+    expect(isOwned(r.save, 'seasonly_extras')).toBe(true);
     const again = applyPurchase(r.save, p({ transactionId: 'GPA.2' }), 2000, kinds);
     expect(again.granted).toBe(false);
     expect(again.save).toBe(r.save);
@@ -37,7 +37,7 @@ describe('applyPurchase', () => {
     for (const state of ['pending', 'unknown'] as const) {
       const r = applyPurchase(emptyEntitlements(), p({ state }), 1, kinds);
       expect(r).toMatchObject({ granted: false, finish: false });
-      expect(isOwned(r.save, 'seasonly_extra_v1')).toBe(false);
+      expect(isOwned(r.save, 'seasonly_extras')).toBe(false);
     }
   });
 
@@ -76,9 +76,9 @@ describe('applyPurchase', () => {
 describe('restoreFromHistory', () => {
   it('re-derives ownership after a reinstall (empty save + store history)', () => {
     const r = restoreFromHistory(emptyEntitlements(), [p({ needsFinish: false })], 5, kinds);
-    expect(r.granted).toEqual(['seasonly_extra_v1']);
+    expect(r.granted).toEqual(['seasonly_extras']);
     expect(r.toFinish).toEqual([]);
-    expect(isOwned(r.save, 'seasonly_extra_v1')).toBe(true);
+    expect(isOwned(r.save, 'seasonly_extras')).toBe(true);
   });
 
   it('keeps what is owned when the history is empty (offline, refunds are not revoked on device)', () => {
@@ -122,8 +122,8 @@ describe('kill-switch', () => {
 describe('parseEntitlements', () => {
   it('reads a save and survives corrupt data', () => {
     expect(
-      parseEntitlements(JSON.stringify({ owned: { seasonly_extra_v1: 5, bad: 'x' }, grantedTransactions: ['T1', 2] })),
-    ).toEqual({ owned: { seasonly_extra_v1: 5 }, grantedTransactions: ['T1'] });
+      parseEntitlements(JSON.stringify({ owned: { seasonly_extras: 5, bad: 'x' }, grantedTransactions: ['T1', 2] })),
+    ).toEqual({ owned: { seasonly_extras: 5 }, grantedTransactions: ['T1'] });
     expect(parseEntitlements('{not json')).toEqual(emptyEntitlements());
     expect(parseEntitlements(null)).toEqual(emptyEntitlements());
   });

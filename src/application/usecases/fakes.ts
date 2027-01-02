@@ -62,8 +62,11 @@ export function createFakeServices(opts: { userId?: string | null; share?: Share
       finish: async () => undefined,
       onPurchaseUpdate: () => () => undefined,
     },
-    flags: { get: () => false },
+    flags: {
+      get: (key) => ({ purchases_enabled: false, extras_sheet_enabled: false, extras_sheet_cooldown_days: 3 })[key],
+    },
     storage: { getItem: async () => null, setItem: async () => undefined },
+    appVersion: '1.1.0',
   };
   return { services, events, writes, shares, saved: () => saved };
 }

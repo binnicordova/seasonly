@@ -5,6 +5,10 @@ export interface FeatureFlagValues {
    * the air: offers and Restore hide, no store calls are made, and owned extras stay owned.
    */
   purchases_enabled: boolean;
+  /** The one automatic Extras bottom sheet on "My palette". `false` leaves only the always-visible card. */
+  extras_sheet_enabled: boolean;
+  /** Minimum days between two automatic Extras sheets. */
+  extras_sheet_cooldown_days: number;
 }
 
 export interface FeatureFlags {
